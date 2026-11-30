@@ -210,3 +210,106 @@ export async function applyComplianceFixAction(formData: FormData): Promise<void
   revalidatePath(`/studio/${threadId}`);
   revalidatePath("/campaigns");
 }
+
+/**
+ * Salva os slides editados no Editor Visual dentro de `content_payload._editorSlides`.
+ */
+export async function saveEditedSlidesAction(
+  formData: FormData,
+): Promise<{ ok: boolean; error?: string }> {
+  const session = await requireSessionContext();
+  const assetId = String(formData.get("assetId") ?? "").trim();
+  const threadId = String(formData.get("threadId") ?? "").trim();
+  const slidesJson = String(formData.get("slidesJson") ?? "").trim();
+
+  if (!assetId || !slidesJson) {
+    return { ok: false, error: "Dados inválidos." };
+  }
+
+  let parsedSlides: unknown;
+  try {
+    parsedSlides = JSON.parse(slidesJson);
+    if (!Array.isArray(parsedSlides) || parsedSlides.length === 0) {
+      return { ok: false, error: "Slides inválidos." };
+    }
+  } catch {
+    return { ok: false, error: "Formato inválido." };
+  }
+
+  const supabase = await createSupabaseServerClient();
+  const { data: asset } = await supabase
+    .from("campaigns_and_assets")
+    .select("id, content_payload")
+    .eq("id", assetId)
+    .eq("tenant_id", session.tenantId)
+    .maybeSingle<{ id: string; content_payload: Record<string, unknown> | null }>();
+
+  if (!asset) return { ok: false, error: "Conteúdo não encontrado." };
+
+  const nextPayload = {
+    ...(asset.content_payload ?? {}),
+    _editorSlides: parsedSlides,
+  };
+
+  const { error } = await supabase
+    .from("campaigns_and_assets")
+    .update({ content_payload: nextPayload })
+    .eq("id", asset.id)
+    .eq("tenant_id", session.tenantId);
+
+  if (error) return { ok: false, error: error.message };
+
+  if (threadId) revalidatePath(`/studio/${threadId}`);
+  revalidatePath("/campaigns");
+  return { ok: true };
+}
+
+/**
+ * Duplica um conteúdo salvo na biblioteca e abre imediatamente a cópia para edição.
+ */
+export async function duplicateAssetAction(formData: FormData): Promise<void> {
+  const session = await requireSessionContext();
+  const assetId = String(formData.get("assetId") ?? "").trim();
+  if (!assetId) return;
+
+  const supabase = await createSupabaseServerClient();
+  const { data: asset } = await supabase
+    .from("campaigns_and_assets")
+    .select("brand_id, asset_type, title, content_payload, visual_urls, json_ld, has_ai_imagery")
+    .eq("id", assetId)
+    .eq("tenant_id", session.tenantId)
+    .maybeSingle<{
+      brand_id: string;
+      asset_type: string;
+      title: string;
+      content_payload: Record<string, unknown>;
+      visual_urls: string[];
+      json_ld: Record<string, unknown> | null;
+      has_ai_imagery: boolean;
+    }>();
+
+  if (!asset) return;
+
+  const { randomUUID } = await import("node:crypto");
+  const newThreadId = randomUUID();
+  const copyTitle = `${asset.title.slice(0, 185)} (Cópia)`;
+
+  const { error } = await supabase.from("campaigns_and_assets").insert({
+    tenant_id: session.tenantId,
+    brand_id: asset.brand_id,
+    thread_id: newThreadId,
+    asset_type: asset.asset_type,
+    status: "approved",
+    title: copyTitle,
+    content_payload: asset.content_payload,
+    visual_urls: asset.visual_urls ?? [],
+    json_ld: asset.json_ld,
+    credits_charged: 0,
+    has_ai_imagery: asset.has_ai_imagery,
+  });
+
+  if (error) return;
+
+  revalidatePath("/campaigns");
+  redirect(`/studio/${newThreadId}`);
+}

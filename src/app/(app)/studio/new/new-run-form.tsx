@@ -2,16 +2,24 @@
 
 import { useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
-import { BookOpen, Film, FileText, Image as ImageIcon, Layers, Lightbulb, Loader2, Sparkles, Type } from "lucide-react";
+import {
+  ChevronDown,
+  FileText,
+  Film,
+  Image as ImageIcon,
+  Layers,
+  LayoutTemplate,
+  Loader2,
+  ShieldCheck,
+  Sparkles,
+} from "lucide-react";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import { Field, FieldGroup } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
 import { Switch } from "@/components/ui/switch";
 import { Label } from "@/components/ui/label";
-import { CREDIT_COSTS, totalRunCreditCost, type HybridCarouselPreset } from "@/lib/pricing";
-import { buildWeeklyIdeas } from "@/lib/onboarding/extract";
+import { totalRunCreditCost, type HybridCarouselPreset } from "@/lib/pricing";
 import type { AssetType, ToneOfVoice, VisualThemeId } from "@/types/domain";
 
 interface BrandOption {
@@ -23,162 +31,72 @@ interface BrandOption {
   knowledge_highlights?: string[];
 }
 
-/** Gera 5 balões de objetivo dinâmicos com base no estudo real de cada marca. */
-function buildBrandObjectiveChips(brand?: BrandOption): { label: string; text: string }[] {
+type PrimaryFormat = "post" | "carrossel" | "roteiro" | "artigo" | "pagina";
+type CarouselStyle = "typo" | "5_slides_2_ai" | "7_slides_3_ai" | "6_slides_storytelling_6_ai";
+type ScriptStyle = "standard" | "ai_video_3x10s_storytelling";
+
+const PRIMARY_FORMATS: { id: PrimaryFormat; label: string; icon: typeof FileText }[] = [
+  { id: "post", label: "Post", icon: ImageIcon },
+  { id: "carrossel", label: "Carrossel", icon: Layers },
+  { id: "roteiro", label: "Roteiro", icon: Film },
+  { id: "artigo", label: "Artigo", icon: FileText },
+  { id: "pagina", label: "Página", icon: LayoutTemplate },
+];
+
+function mapDefaultAssetType(type?: AssetType): {
+  primary: PrimaryFormat;
+  carouselStyle: CarouselStyle;
+  scriptStyle: ScriptStyle;
+} {
+  switch (type) {
+    case "single_creative":
+      return { primary: "post", carouselStyle: "typo", scriptStyle: "standard" };
+    case "hybrid_carousel":
+      return { primary: "carrossel", carouselStyle: "5_slides_2_ai", scriptStyle: "standard" };
+    case "short_script_kit":
+      return { primary: "roteiro", carouselStyle: "typo", scriptStyle: "standard" };
+    case "geo_article":
+      return { primary: "artigo", carouselStyle: "typo", scriptStyle: "standard" };
+    case "lp_copy":
+      return { primary: "pagina", carouselStyle: "typo", scriptStyle: "standard" };
+    default:
+      return { primary: "carrossel", carouselStyle: "typo", scriptStyle: "standard" };
+  }
+}
+
+function buildQuickIdeas(brand?: BrandOption): { label: string; text: string }[] {
   const name = brand?.brand_name ?? "nossa marca";
   const tone = brand?.tone_of_voice;
   const primaryPersona = tone?.audience_study?.personas?.[0];
-  const icpShort = brand?.icp_description?.trim().slice(0, 85);
-  const firstFact = brand?.entity_facts?.[0]?.claim?.trim();
   const firstObjection =
     tone?.objections?.[0]?.trim() || primaryPersona?.hiddenObjections?.[0]?.trim();
-  const firstVoc = primaryPersona?.vocPhrases?.[0]?.trim();
-  const buyingTrigger = primaryPersona?.buyingTrigger?.trim();
 
   return [
     {
-      label: "Quebrar mito do mercado",
+      label: "Quebrar mito",
       text: tone?.contrarian_thesis?.trim()
-        ? `Desmistificar a crença comum defendendo a tese de ${name}: "${tone.contrarian_thesis.trim()}"`
-        : `Expor o erro mais caro que ${icpShort || `o público de ${name}`} comete ao escolher uma solução genérica`,
+        ? `Desmistificar uma crença comum com o ponto de vista de ${name}: "${tone.contrarian_thesis.trim()}"`
+        : `Mostrar o erro mais comum do mercado e como resolver de forma simples`,
     },
     {
-      label: "Derrubar objeção real",
+      label: "Responder objeção",
       text: firstObjection
-        ? `Responder com clareza e provas práticas a objeção real do cliente: "${firstObjection}"`
-        : `Responder sem rodeios a dúvida que mais trava o fechamento com ${name}`,
+        ? `Responder com clareza à dúvida real: "${firstObjection}"`
+        : `Responder à principal dúvida de quem está decidindo contratar ${name}`,
     },
     {
-      label: "Mostrar mecanismo único",
+      label: "História de cliente",
+      text: `Contar uma história real de transformação mostrando como ${name} resolve um problema do dia a dia`,
+    },
+    {
+      label: "Mostrar diferencial",
       text: tone?.uvp?.trim()
-        ? `Explicar na prática como funciona o diferencial exclusivo de ${name}: ${tone.uvp.trim()}`
-        : firstFact
-          ? `Mostrar por que ${name} se destaca na prática com base em: ${firstFact}`
-          : `Explicar por que o método de trabalho de ${name} traz mais previsibilidade e segurança`,
-    },
-    {
-      label: "Falar na voz do cliente",
-      text: firstVoc
-        ? `Responder diretamente à fala real do cliente ideal: "${firstVoc}"`
-        : tone?.jtbd_functional?.trim()
-          ? `Mostrar passo a passo como ajudar o cliente a ${tone.jtbd_functional.trim()}`
-          : `Mostrar uma situação real do cotidiano de ${icpShort || "nosso público"} e como resolver`,
-    },
-    {
-      label: "Gatilho de decisão",
-      text: buyingTrigger
-        ? `Ativar o momento de decisão do cliente (${buyingTrigger}) convidando para conversar com ${name}`
-        : `Apresentar a oferta principal de ${name} com clareza: para quem é, o que entrega e próximo passo`,
+        ? `Explicar na prática o diferencial de ${name}: ${tone.uvp.trim()}`
+        : `Apresentar como funciona o método de trabalho de ${name}`,
     },
   ];
 }
 
-const ASSET_OPTIONS: {
-  id: string;
-  type: AssetType;
-  column: "visual" | "text";
-  preset?: HybridCarouselPreset;
-  creditsLabel: string;
-  intent: string;
-  eta: string;
-  label: string;
-  description: string;
-  icon: typeof FileText;
-}[] = [
-  {
-    id: "typo_carousel",
-    type: "typo_carousel",
-    column: "visual",
-    creditsLabel: `${CREDIT_COSTS.typo_carousel} cr`,
-    intent: "Explicar e gerar salvamentos",
-    eta: "~35s",
-    label: "Carrossel Instagram (7–10 slides)",
-    description: "Slides prontos nas cores da marca + legenda e hashtags.",
-    icon: Layers,
-  },
-  {
-    id: "single_creative",
-    type: "single_creative",
-    column: "visual",
-    creditsLabel: `${CREDIT_COSTS.single_creative} cr`,
-    intent: "Aviso rápido ou oferta direta",
-    eta: "~25s",
-    label: "Post único para Feed",
-    description: "1 arte diagramada com chamada direta e legenda pronta.",
-    icon: Sparkles,
-  },
-  {
-    id: "hybrid_carousel",
-    type: "hybrid_carousel",
-    column: "visual",
-    preset: "5_slides_2_ai",
-    creditsLabel: "4–6 cr",
-    intent: "Carrossel com imagens IA + diagramação dinâmica",
-    eta: "~55s",
-    label: "Carrossel ilustrado (5 ou 7 slides)",
-    description: "Escolha 5 slides (2 imagens IA) ou 7 slides (3 imagens IA), com diagramação exclusiva por slide.",
-    icon: ImageIcon,
-  },
-  {
-    id: "storytelling_carousel_6_ai",
-    type: "hybrid_carousel",
-    column: "visual",
-    preset: "6_slides_storytelling_6_ai",
-    creditsLabel: "10 cr",
-    intent: "Storytelling de Marca · 100% ilustrado por IA",
-    eta: "~95s",
-    label: "Carrossel Storytelling IA (6 slides · 6 imagens)",
-    description: "História contínua com começo, meio e fim (1 parágrafo curto/slide) e todas as 6 cenas ilustradas por IA.",
-    icon: BookOpen,
-  },
-  {
-    id: "short_script_kit",
-    type: "short_script_kit",
-    column: "text",
-    creditsLabel: `${CREDIT_COSTS.short_script_kit} cr`,
-    intent: "Atrair seguidores com vídeo",
-    eta: "~25s",
-    label: "Roteiro Reels / TikTok (30–60s)",
-    description: "3 ganchos A/B + guia de cena para gravação humana + legenda.",
-    icon: Type,
-  },
-  {
-    id: "ai_video_3x10s_storytelling",
-    type: "short_script_kit",
-    column: "text",
-    preset: "ai_video_3x10s_storytelling",
-    creditsLabel: "2 cr",
-    intent: "Storytelling para Vídeos Gerados por IA",
-    eta: "~30s",
-    label: "Roteiro Vídeos IA (3×10s Storytelling)",
-    description: "História de marca dividida em 3 clipes contínuos de 10s com prompts prontos para Veo/Sora/Kling + narração.",
-    icon: Film,
-  },
-  {
-    id: "geo_article",
-    type: "geo_article",
-    column: "text",
-    creditsLabel: `${CREDIT_COSTS.geo_article} cr`,
-    intent: "Aparecer no Google e em IAs",
-    eta: "~65s",
-    label: "Artigo GEO para Blog / Site",
-    description: "1.500–2.500 palavras, FAQ e JSON-LD Schema.org validado.",
-    icon: FileText,
-  },
-  {
-    id: "lp_copy",
-    type: "lp_copy",
-    column: "text",
-    creditsLabel: `${CREDIT_COSTS.lp_copy} cr`,
-    intent: "Vender serviço ou produto",
-    eta: "~45s",
-    label: "Texto de Página de Vendas",
-    description: "Hero, problema, solução, provas, FAQ e chamada para ação.",
-    icon: FileText,
-  },
-];
-
-/** Extrai automaticamente do estudo da marca a oferta/serviço mais relevante para o item 3. */
 function deriveBrandDefaultProduct(brand?: BrandOption): string {
   if (!brand) return "";
   const uvp = brand.tone_of_voice?.uvp?.trim();
@@ -187,9 +105,7 @@ function deriveBrandDefaultProduct(brand?: BrandOption): string {
   if (firstFact && firstFact.length >= 6) return firstFact.slice(0, 180);
   const highlight = brand.knowledge_highlights?.[0]?.trim();
   if (highlight && highlight.length >= 6) return highlight.slice(0, 180);
-  const jtbd = brand.tone_of_voice?.jtbd_functional?.trim();
-  if (jtbd && jtbd.length >= 6) return jtbd.slice(0, 180);
-  return `Atendimento e soluções da ${brand.brand_name}`;
+  return `Soluções da ${brand.brand_name}`;
 }
 
 export function NewRunForm({
@@ -212,43 +128,63 @@ export function NewRunForm({
   const router = useRouter();
   const initialBrandId = defaultBrandId ?? brands[0]?.id ?? "";
   const initialBrand = brands.find((b) => b.id === initialBrandId) ?? brands[0];
-  const [assetType, setAssetType] = useState<AssetType>(defaultAssetType ?? "typo_carousel");
-  const [selectedOptionId, setSelectedOptionId] = useState<string>(defaultAssetType ?? "typo_carousel");
+  const mapped = mapDefaultAssetType(defaultAssetType);
+
+  const [primaryFormat, setPrimaryFormat] = useState<PrimaryFormat>(mapped.primary);
+  const [carouselStyle, setCarouselStyle] = useState<CarouselStyle>(mapped.carouselStyle);
+  const [scriptStyle, setScriptStyle] = useState<ScriptStyle>(mapped.scriptStyle);
   const [brandId, setBrandId] = useState(initialBrandId);
   const [objective, setObjective] = useState(defaultObjective ?? "");
+  const [selectedPersona, setSelectedPersona] = useState<string>("all");
   const [product, setProduct] = useState(
     defaultProduct?.trim() || deriveBrandDefaultProduct(initialBrand),
   );
   const [research, setResearch] = useState(false);
   const [visualFormat, setVisualFormat] = useState<"4:5" | "9:16">("4:5");
   const [visualStyle, setVisualStyle] = useState<"auto" | VisualThemeId>("auto");
-  const [carouselPreset, setCarouselPreset] = useState<HybridCarouselPreset>("5_slides_2_ai");
+  const [showAdvanced, setShowAdvanced] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [pending, startTransition] = useTransition();
 
   const currentBrand = brands.find((b) => b.id === brandId) ?? brands[0];
-  const weeklyIdeas = currentBrand ? buildWeeklyIdeas(currentBrand) : [];
-  const objectiveChips = buildBrandObjectiveChips(currentBrand);
+  const personas = currentBrand?.tone_of_voice?.audience_study?.personas ?? [];
+  const quickIdeas = buildQuickIdeas(currentBrand);
 
-  const needsVisualFormat =
-    assetType === "typo_carousel" ||
-    assetType === "hybrid_carousel" ||
-    assetType === "single_creative";
-  const isResearchActive = assetType === "geo_article" ? true : research;
-  const effectivePreset: HybridCarouselPreset | undefined =
-    selectedOptionId === "storytelling_carousel_6_ai"
-      ? "6_slides_storytelling_6_ai"
-      : selectedOptionId === "ai_video_3x10s_storytelling"
+  const resolvedAssetType: AssetType =
+    primaryFormat === "post"
+      ? "single_creative"
+      : primaryFormat === "carrossel"
+        ? carouselStyle === "typo"
+          ? "typo_carousel"
+          : "hybrid_carousel"
+        : primaryFormat === "roteiro"
+          ? "short_script_kit"
+          : primaryFormat === "artigo"
+            ? "geo_article"
+            : "lp_copy";
+
+  const resolvedPreset: HybridCarouselPreset | undefined =
+    primaryFormat === "carrossel" && carouselStyle !== "typo"
+      ? carouselStyle
+      : primaryFormat === "roteiro" && scriptStyle === "ai_video_3x10s_storytelling"
         ? "ai_video_3x10s_storytelling"
-        : assetType === "hybrid_carousel"
-          ? carouselPreset
-          : undefined;
-  const cost = totalRunCreditCost(assetType, isResearchActive, effectivePreset);
+        : undefined;
+
+  const needsVisualFormat = primaryFormat === "post" || primaryFormat === "carrossel";
+  const isResearchActive = primaryFormat === "artigo" ? true : research;
+  const cost = totalRunCreditCost(resolvedAssetType, isResearchActive, resolvedPreset);
   const insufficient = creditBalance < cost;
-  const canSubmit = Boolean(brandId) && objective.trim().length >= 8 && product.trim().length >= 3 && !insufficient && !pending;
+  const effectiveProduct = product.trim() || deriveBrandDefaultProduct(currentBrand) || "Oferta principal";
+  const canSubmit = Boolean(brandId) && objective.trim().length >= 8 && !insufficient && !pending;
 
   async function submit() {
     setError(null);
+    const personaContext =
+      selectedPersona !== "all"
+        ? ` (foco no público: ${selectedPersona})`
+        : "";
+    const finalObjective = `${objective.trim()}${personaContext}`.slice(0, 280);
+
     startTransition(async () => {
       try {
         const response = await fetch("/api/studio/start", {
@@ -256,338 +192,304 @@ export function NewRunForm({
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify({
             brandId,
-            assetType,
-            objective: objective.trim(),
-            productInput: product.trim(),
+            assetType: resolvedAssetType,
+            objective: finalObjective,
+            productInput: effectiveProduct,
             researchEnabled: isResearchActive,
             visualFormat,
             visualStyle,
-            ...(effectivePreset ? { carouselPreset: effectivePreset } : {}),
+            ...(resolvedPreset ? { carouselPreset: resolvedPreset } : {}),
           }),
         });
 
         const payload = (await response.json()) as { threadId?: string; error?: string };
         if (!response.ok) {
-          setError(payload.error ?? "Não foi possível gerar o conteúdo.");
+          setError(payload.error ?? "Não foi possível criar o conteúdo.");
           return;
         }
         if (payload.threadId) {
           router.push(`/studio/${payload.threadId}`);
         }
       } catch {
-        setError("Falha de rede ao gerar o conteúdo. Tente novamente.");
+        setError("Falha de conexão. Tente novamente.");
       }
     });
   }
 
   return (
-    <div className="space-y-6">
+    <div className="relative space-y-8">
+      {/* Transição limpa durante a criação */}
+      {pending ? (
+        <div
+          role="status"
+          aria-live="polite"
+          className="fixed inset-0 z-50 flex flex-col items-center justify-center bg-background/85 backdrop-blur-sm"
+        >
+          <div className="flex flex-col items-center gap-3 rounded-2xl border border-border bg-card px-8 py-7 text-center shadow-lg">
+            <Loader2 className="size-7 animate-spin text-brand-signal" aria-hidden="true" />
+            <p className="text-base font-semibold text-foreground">Criando seu conteúdo...</p>
+            <p className="text-xs text-muted-foreground">
+              Aplicando o contexto de {currentBrand?.brand_name ?? "sua marca"}.
+            </p>
+          </div>
+        </div>
+      ) : null}
+
+      {/* Marca (só exibe se houver mais de uma) */}
       {brands.length > 1 ? (
-        <fieldset className="space-y-3">
-          <legend className="text-sm font-medium">Marca</legend>
-          <div className="flex flex-wrap gap-2">
-            {brands.map((brand) => (
+        <div className="flex flex-wrap items-center gap-2">
+          <span className="text-xs font-medium text-muted-foreground">Marca:</span>
+          {brands.map((brand) => (
+            <button
+              key={brand.id}
+              type="button"
+              onClick={() => {
+                setBrandId(brand.id);
+                setSelectedPersona("all");
+                setProduct(deriveBrandDefaultProduct(brand));
+              }}
+              aria-pressed={brandId === brand.id}
+              className={`rounded-full border px-3 py-1 text-xs font-medium transition-colors ${
+                brandId === brand.id
+                  ? "border-brand-signal bg-brand-signal/10 text-foreground"
+                  : "border-border text-muted-foreground hover:text-foreground"
+              }`}
+            >
+              {brand.brand_name}
+            </button>
+          ))}
+        </div>
+      ) : null}
+
+      {/* 1. O que você quer criar? */}
+      <section className="space-y-3">
+        <h2 className="text-sm font-semibold text-foreground">O que você quer criar?</h2>
+        <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-5">
+          {PRIMARY_FORMATS.map((fmt) => {
+            const active = primaryFormat === fmt.id;
+            return (
               <button
-                key={brand.id}
+                key={fmt.id}
                 type="button"
-                onClick={() => {
-                  setBrandId(brand.id);
-                  setProduct(deriveBrandDefaultProduct(brand));
-                }}
-                aria-pressed={brandId === brand.id}
-                className={`inline-flex h-9 items-center rounded-full border px-3 text-sm transition-colors ${
-                  brandId === brand.id
-                    ? "border-foreground/40 bg-accent font-medium"
-                    : "border-border hover:bg-accent/50"
+                onClick={() => setPrimaryFormat(fmt.id)}
+                aria-pressed={active}
+                className={`flex flex-col items-center justify-center gap-2 rounded-xl border px-3 py-4 text-sm font-medium transition-all ${
+                  active
+                    ? "border-brand-signal bg-brand-signal/10 text-foreground shadow-xs ring-1 ring-brand-signal/40"
+                    : "border-border bg-card text-muted-foreground hover:border-foreground/30 hover:text-foreground"
                 }`}
               >
-                {brand.brand_name}
+                <fmt.icon
+                  className={`size-5 ${active ? "text-brand-signal" : "text-muted-foreground"}`}
+                  aria-hidden="true"
+                />
+                {fmt.label}
               </button>
-            ))}
-          </div>
-        </fieldset>
-      ) : null}
-
-      {weeklyIdeas.length > 0 ? (
-        <div className="space-y-3 rounded-xl border border-border bg-muted/30 p-4">
-          <div className="flex flex-wrap items-center justify-between gap-2">
-            <div className="flex items-center gap-2 text-xs font-semibold uppercase tracking-wide text-muted-foreground">
-              <Lightbulb className="size-3.5 text-foreground" aria-hidden="true" />
-              Sugestões geradas a partir do estudo de {currentBrand?.brand_name}:
-            </div>
-            <span className="text-[11px] text-muted-foreground">
-              Baseadas no ICP, diferenciais e páginas lidas do site
-            </span>
-          </div>
-          <div className="grid gap-2.5 sm:grid-cols-2 lg:grid-cols-3">
-            {weeklyIdeas.map((idea) => (
-              <button
-                key={idea.id}
-                type="button"
-                onClick={() => {
-                  setAssetType(idea.assetType);
-                  setSelectedOptionId(idea.assetType);
-                  setObjective(idea.objective);
-                  setProduct(idea.productInput);
-                }}
-                className="flex flex-col justify-between gap-2 rounded-lg border border-border bg-card p-3 text-left transition-colors hover:border-foreground/40 hover:bg-accent/50"
-              >
-                <span className="text-[11px] font-medium text-muted-foreground">{idea.badge}</span>
-                <span className="text-xs font-semibold leading-snug text-foreground">{idea.title}</span>
-                <span className="line-clamp-2 text-[11px] leading-relaxed text-muted-foreground">
-                  {idea.objective}
-                </span>
-              </button>
-            ))}
-          </div>
+            );
+          })}
         </div>
-      ) : null}
 
-      <fieldset className="space-y-3">
-        <legend className="text-sm font-medium">1. Qual é o seu objetivo hoje?</legend>
-        <div className="grid gap-3 sm:grid-cols-2">
-          {/* Coluna 1: Geração de Imagens (fundo laranja claro) */}
-          <div className="space-y-2">
-            <p className="text-xs font-semibold uppercase tracking-wide text-orange-800 dark:text-orange-300">
-              Criação visual (imagens e carrosséis)
-            </p>
-            <div className="flex flex-col gap-2">
-              {ASSET_OPTIONS.filter((o) => o.column === "visual").map((option) => {
-                const active = selectedOptionId === option.id;
-                return (
-                  <button
-                    key={option.id}
-                    type="button"
-                    onClick={() => {
-                      setSelectedOptionId(option.id);
-                      setAssetType(option.type);
-                      if (option.preset === "5_slides_2_ai") {
-                        setCarouselPreset("5_slides_2_ai");
-                      }
-                    }}
-                    aria-pressed={active}
-                    className={`flex flex-col gap-1 rounded-lg border p-3 text-left transition-colors ${
-                      active
-                        ? "border-orange-500 bg-orange-100/90 ring-1 ring-orange-400 dark:border-orange-500 dark:bg-orange-950/50"
-                        : "border-orange-200/90 bg-orange-50/75 hover:bg-orange-100/70 dark:border-orange-900/50 dark:bg-orange-950/25 dark:hover:bg-orange-950/40"
-                    }`}
-                  >
-                    <span className="text-[11px] font-semibold uppercase tracking-wide text-orange-900/80 dark:text-orange-300/90">
-                      {option.intent}
-                    </span>
-                    <span className="flex flex-wrap items-center justify-between gap-2">
-                      <span className="flex items-center gap-2 text-sm font-medium text-foreground">
-                        <option.icon className="size-4 shrink-0 text-orange-700 dark:text-orange-400" aria-hidden="true" />
-                        {option.label}
-                      </span>
-                      <Badge variant="outline" className="border-orange-300 bg-white/80 font-mono text-[11px] dark:border-orange-800 dark:bg-background/60">
-                        {option.creditsLabel} · {option.eta}
-                      </Badge>
-                    </span>
-                    <span className="text-xs text-muted-foreground">{option.description}</span>
-                  </button>
-                );
-              })}
-            </div>
-          </div>
-
-          {/* Coluna 2: Geração de Textos (fundo azul marinho claro) */}
-          <div className="space-y-2">
-            <p className="text-xs font-semibold uppercase tracking-wide text-indigo-950 dark:text-indigo-300">
-              Criação textual (roteiros, blog e vendas)
-            </p>
-            <div className="flex flex-col gap-2">
-              {ASSET_OPTIONS.filter((o) => o.column === "text").map((option) => {
-                const active = selectedOptionId === option.id;
-                return (
-                  <button
-                    key={option.id}
-                    type="button"
-                    onClick={() => {
-                      setSelectedOptionId(option.id);
-                      setAssetType(option.type);
-                    }}
-                    aria-pressed={active}
-                    className={`flex flex-col gap-1 rounded-lg border p-3 text-left transition-colors ${
-                      active
-                        ? "border-indigo-700 bg-indigo-100/90 ring-1 ring-indigo-500 dark:border-indigo-500 dark:bg-indigo-950/55"
-                        : "border-indigo-200/90 bg-indigo-50/75 hover:bg-indigo-100/70 dark:border-indigo-900/50 dark:bg-indigo-950/25 dark:hover:bg-indigo-950/40"
-                    }`}
-                  >
-                    <span className="text-[11px] font-semibold uppercase tracking-wide text-indigo-950/80 dark:text-indigo-300/90">
-                      {option.intent}
-                    </span>
-                    <span className="flex flex-wrap items-center justify-between gap-2">
-                      <span className="flex items-center gap-2 text-sm font-medium text-foreground">
-                        <option.icon className="size-4 shrink-0 text-indigo-900 dark:text-indigo-400" aria-hidden="true" />
-                        {option.label}
-                      </span>
-                      <Badge variant="outline" className="border-indigo-300 bg-white/80 font-mono text-[11px] dark:border-indigo-800 dark:bg-background/60">
-                        {option.creditsLabel} · {option.eta}
-                      </Badge>
-                    </span>
-                    <span className="text-xs text-muted-foreground">{option.description}</span>
-                  </button>
-                );
-              })}
-            </div>
-          </div>
-        </div>
-      </fieldset>
-
-      {selectedOptionId === "hybrid_carousel" ? (
-        <fieldset className="space-y-2.5 rounded-xl border border-border bg-muted/30 p-4">
-          <legend className="text-sm font-medium">Tamanho do Carrossel Ilustrado</legend>
-          <p className="text-xs text-muted-foreground">
-            Cada slide com imagem IA recebe uma diagramação editorial exclusiva dentro da identidade visual da marca.
-          </p>
-          <div className="grid gap-2.5 sm:grid-cols-2">
+        {/* Sub-opção limpa para Carrossel */}
+        {primaryFormat === "carrossel" ? (
+          <div className="grid gap-2 pt-1 sm:grid-cols-2 lg:grid-cols-4">
             {[
-              {
-                value: "5_slides_2_ai" as const,
-                title: "5 slides · 2 imagens IA",
-                subtitle: "Capa cinematográfica + 1 slide ilustrado + 3 slides editoriais",
-                credits: "4 créditos",
-              },
-              {
-                value: "7_slides_3_ai" as const,
-                title: "7 slides · 3 imagens IA",
-                subtitle: "Capa cinematográfica + 2 slides ilustrados + 4 slides editoriais",
-                credits: "6 créditos",
-              },
-            ].map((preset) => {
-              const active = carouselPreset === preset.value;
-              return (
-                <button
-                  key={preset.value}
-                  type="button"
-                  onClick={() => setCarouselPreset(preset.value)}
-                  aria-pressed={active}
-                  className={`flex flex-col gap-1 rounded-lg border p-3 text-left transition-colors ${
-                    active ? "border-foreground/40 bg-accent" : "border-border bg-card hover:bg-accent/40"
-                  }`}
-                >
-                  <span className="flex items-center justify-between gap-2">
-                    <span className="text-sm font-medium">{preset.title}</span>
-                    <Badge variant="outline" className="font-mono text-[11px]">
-                      {preset.credits}
-                    </Badge>
-                  </span>
-                  <span className="text-xs text-muted-foreground">{preset.subtitle}</span>
-                </button>
-              );
-            })}
+              { id: "typo" as const, label: "Editorial limpo", sub: "7–10 slides · 1 cr" },
+              { id: "5_slides_2_ai" as const, label: "Ilustrado (5 slides)", sub: "2 imagens IA · 4 cr" },
+              { id: "7_slides_3_ai" as const, label: "Ilustrado (7 slides)", sub: "3 imagens IA · 6 cr" },
+              { id: "6_slides_storytelling_6_ai" as const, label: "Storytelling (6 slides)", sub: "6 imagens IA · 10 cr" },
+            ].map((opt) => (
+              <button
+                key={opt.id}
+                type="button"
+                onClick={() => setCarouselStyle(opt.id)}
+                aria-pressed={carouselStyle === opt.id}
+                className={`rounded-lg border px-3 py-2.5 text-left transition-colors ${
+                  carouselStyle === opt.id
+                    ? "border-foreground/50 bg-accent text-foreground"
+                    : "border-border bg-card/60 text-muted-foreground hover:text-foreground"
+                }`}
+              >
+                <p className="text-xs font-semibold text-foreground">{opt.label}</p>
+                <p className="text-[11px] text-muted-foreground">{opt.sub}</p>
+              </button>
+            ))}
           </div>
-        </fieldset>
-      ) : null}
+        ) : null}
 
-      {needsVisualFormat ? (
-        <div className="grid gap-4 sm:grid-cols-2">
-          <Field
-            label="Onde você vai postar?"
-            hint="Feed é 1080×1350; Story/Reels é 1080×1920."
-          >
-            <div className="flex flex-wrap gap-2">
-              {[
-                { value: "4:5" as const, label: "Feed (4:5)" },
-                { value: "9:16" as const, label: "Story / Reels (9:16)" },
-              ].map((option) => (
-                <button
-                  key={option.value}
-                  type="button"
-                  onClick={() => setVisualFormat(option.value)}
-                  aria-pressed={visualFormat === option.value}
-                  className={`rounded-full border px-3 py-1.5 text-sm transition-colors ${
-                    visualFormat === option.value
-                      ? "border-foreground/40 bg-accent font-medium"
-                      : "border-border bg-card text-muted-foreground hover:text-foreground"
-                  }`}
-                >
-                  {option.label}
-                </button>
-              ))}
-            </div>
-          </Field>
-
-          <Field
-            htmlFor="visualStyle"
-            label="Estilo visual do carrossel / post"
-            hint="Escolha a direção de arte desta peça antes de gerar."
-          >
-            <select
-              id="visualStyle"
-              value={visualStyle}
-              onChange={(event) => setVisualStyle(event.target.value as "auto" | VisualThemeId)}
-              className="flex h-9 w-full rounded-md border border-input bg-background px-3 py-1 text-sm shadow-xs"
-            >
-              <option value="auto">Estilo da Marca (baseado no estudo e biblioteca)</option>
-              <option value="editorial_classic">Editorial Clássico (capa escura + cards)</option>
-              <option value="magazine_split">Magazine Split (faixa lateral + número gigante)</option>
-              <option value="dark_impact">Dark Impacto (alto contraste escuro)</option>
-              <option value="swiss_minimal">Minimalista Suíço (grid preciso + respiro)</option>
-            </select>
-          </Field>
-        </div>
-      ) : null}
-
-      <FieldGroup>
-        <Field
-          htmlFor="objective"
-          label="2. Sobre o que vamos falar?"
-          hint="Explique a ideia ou dúvida que você quer responder para o seu cliente. Se preferir, comece por uma sugestão:"
-        >
-          <div className="space-y-2">
-            <div className="flex flex-wrap gap-1.5">
-              {objectiveChips.map((preset) => (
-                <button
-                  key={preset.label}
-                  type="button"
-                  onClick={() => setObjective(preset.text)}
-                  className="rounded-full border border-border bg-card px-3 py-1 text-[12px] text-muted-foreground transition-colors hover:border-foreground/40 hover:text-foreground"
-                >
-                  {preset.label}
-                </button>
-              ))}
-            </div>
-            <Input
-              id="objective"
-              value={objective}
-              onChange={(event) => setObjective(event.target.value)}
-              placeholder="Ex.: explicar por que fazer a revisão preventiva economiza tempo e dinheiro"
-              maxLength={280}
-            />
+        {/* Sub-opção limpa para Roteiro */}
+        {primaryFormat === "roteiro" ? (
+          <div className="grid gap-2 pt-1 sm:grid-cols-2">
+            {[
+              { id: "standard" as const, label: "Reels / TikTok (30–60s)", sub: "Gravação direta · 1 cr" },
+              { id: "ai_video_3x10s_storytelling" as const, label: "Vídeos IA Storytelling (3×10s)", sub: "3 cenas + prompts · 2 cr" },
+            ].map((opt) => (
+              <button
+                key={opt.id}
+                type="button"
+                onClick={() => setScriptStyle(opt.id)}
+                aria-pressed={scriptStyle === opt.id}
+                className={`rounded-lg border px-3 py-2.5 text-left transition-colors ${
+                  scriptStyle === opt.id
+                    ? "border-foreground/50 bg-accent text-foreground"
+                    : "border-border bg-card/60 text-muted-foreground hover:text-foreground"
+                }`}
+              >
+                <p className="text-xs font-semibold text-foreground">{opt.label}</p>
+                <p className="text-[11px] text-muted-foreground">{opt.sub}</p>
+              </button>
+            ))}
           </div>
-        </Field>
-        <Field
-          htmlFor="product"
-          label="3. Qual serviço ou produto você quer destacar no final?"
-          hint="O que a pessoa deve procurar ou pedir no seu WhatsApp/site depois de ver o post."
-        >
-          <Input
-            id="product"
-            value={product}
-            onChange={(event) => setProduct(event.target.value)}
-            placeholder="Ex.: avaliação preventiva em três etapas"
-            maxLength={280}
-          />
-        </Field>
-      </FieldGroup>
+        ) : null}
+      </section>
 
-      <div className="flex items-start justify-between gap-4 rounded-lg border border-orange-200/90 bg-orange-50/75 p-3.5 dark:border-orange-900/50 dark:bg-orange-950/25">
-        <div className="space-y-0.5">
-          <Label htmlFor="research" className="text-sm font-medium">
-            Incluir dúvidas reais do Google sobre este assunto
-          </Label>
-          <p className="text-xs text-muted-foreground">
-            Busca as perguntas mais feitas pelas pessoas no Google para enriquecer o post (+1 crédito; já incluso no Artigo para Blog).
-          </p>
-        </div>
-        <Switch
-          id="research"
-          checked={isResearchActive}
-          onCheckedChange={setResearch}
-          disabled={assetType === "geo_article"}
+      {/* 2. Sobre o que? */}
+      <section className="space-y-3">
+        <Label htmlFor="objective" className="text-sm font-semibold text-foreground">
+          Sobre o que?
+        </Label>
+        <Input
+          id="objective"
+          value={objective}
+          onChange={(event) => setObjective(event.target.value)}
+          placeholder="Descreva sua ideia, tema ou objetivo..."
+          maxLength={280}
+          className="h-11 text-base"
         />
+        <div className="flex flex-wrap gap-1.5">
+          {quickIdeas.map((idea) => (
+            <button
+              key={idea.label}
+              type="button"
+              onClick={() => setObjective(idea.text)}
+              className="rounded-full border border-border bg-card px-3 py-1 text-xs text-muted-foreground transition-colors hover:border-foreground/40 hover:text-foreground"
+            >
+              {idea.label}
+            </button>
+          ))}
+        </div>
+      </section>
+
+      {/* 3. Para quem? */}
+      <section className="space-y-3">
+        <span className="text-sm font-semibold text-foreground">Para quem?</span>
+        <div className="flex flex-wrap gap-2">
+          <button
+            type="button"
+            onClick={() => setSelectedPersona("all")}
+            aria-pressed={selectedPersona === "all"}
+            className={`rounded-full border px-3.5 py-1.5 text-xs font-medium transition-colors ${
+              selectedPersona === "all"
+                ? "border-foreground/50 bg-accent text-foreground"
+                : "border-border bg-card text-muted-foreground hover:text-foreground"
+            }`}
+          >
+            Público geral de {currentBrand?.brand_name ?? "sua marca"}
+          </button>
+          {personas.slice(0, 3).map((persona) => (
+            <button
+              key={persona.name}
+              type="button"
+              onClick={() => setSelectedPersona(persona.name)}
+              aria-pressed={selectedPersona === persona.name}
+              className={`rounded-full border px-3.5 py-1.5 text-xs font-medium transition-colors ${
+                selectedPersona === persona.name
+                  ? "border-foreground/50 bg-accent text-foreground"
+                  : "border-border bg-card text-muted-foreground hover:text-foreground"
+              }`}
+            >
+              {persona.name}
+            </button>
+          ))}
+        </div>
+      </section>
+
+      {/* Ajustes opcionais recolhidos para manter a tela limpa */}
+      <div className="border-t border-border pt-4">
+        <button
+          type="button"
+          onClick={() => setShowAdvanced((v) => !v)}
+          className="inline-flex items-center gap-1.5 text-xs font-medium text-muted-foreground transition-colors hover:text-foreground"
+        >
+          <ChevronDown
+            className={`size-3.5 transition-transform ${showAdvanced ? "rotate-180" : ""}`}
+            aria-hidden="true"
+          />
+          Ajustes opcionais (oferta, formato, estilo visual, pesquisa Google)
+        </button>
+
+        {showAdvanced ? (
+          <div className="mt-4 space-y-4 rounded-xl border border-border bg-muted/20 p-4">
+            <div className="space-y-1.5">
+              <Label htmlFor="product" className="text-xs font-medium">
+                Produto ou oferta em destaque
+              </Label>
+              <Input
+                id="product"
+                value={product}
+                onChange={(event) => setProduct(event.target.value)}
+                placeholder="Ex.: consultoria inicial"
+                maxLength={280}
+              />
+            </div>
+
+            {needsVisualFormat ? (
+              <div className="grid gap-3 sm:grid-cols-2">
+                <div className="space-y-1.5">
+                  <span className="text-xs font-medium text-foreground">Proporção</span>
+                  <div className="flex gap-2">
+                    {(["4:5", "9:16"] as const).map((fmt) => (
+                      <button
+                        key={fmt}
+                        type="button"
+                        onClick={() => setVisualFormat(fmt)}
+                        aria-pressed={visualFormat === fmt}
+                        className={`rounded-lg border px-3 py-1.5 text-xs font-medium ${
+                          visualFormat === fmt
+                            ? "border-foreground/40 bg-accent text-foreground"
+                            : "border-border bg-card text-muted-foreground"
+                        }`}
+                      >
+                        {fmt === "4:5" ? "Feed (4:5)" : "Story / Reels (9:16)"}
+                      </button>
+                    ))}
+                  </div>
+                </div>
+
+                <div className="space-y-1.5">
+                  <Label htmlFor="visualStyle" className="text-xs font-medium">
+                    Estilo visual
+                  </Label>
+                  <select
+                    id="visualStyle"
+                    value={visualStyle}
+                    onChange={(event) => setVisualStyle(event.target.value as "auto" | VisualThemeId)}
+                    className="flex h-9 w-full rounded-md border border-input bg-background px-3 py-1 text-xs shadow-xs"
+                  >
+                    <option value="auto">Automático (padrão da marca)</option>
+                    <option value="editorial_classic">Editorial Clássico</option>
+                    <option value="magazine_split">Magazine Split</option>
+                    <option value="dark_impact">Dark Impacto</option>
+                    <option value="swiss_minimal">Minimalista Suíço</option>
+                  </select>
+                </div>
+              </div>
+            ) : null}
+
+            <div className="flex items-center justify-between gap-4 pt-1">
+              <div>
+                <Label htmlFor="research" className="text-xs font-medium">
+                  Incluir dúvidas reais do Google (+1 crédito)
+                </Label>
+              </div>
+              <Switch
+                id="research"
+                checked={isResearchActive}
+                onCheckedChange={setResearch}
+                disabled={primaryFormat === "artigo"}
+              />
+            </div>
+          </div>
+        ) : null}
       </div>
 
       {error ? (
@@ -599,9 +501,9 @@ export function NewRunForm({
       {insufficient ? (
         <Alert variant="warning">
           <AlertDescription>
-            Este conteúdo usa {cost} créditos e você tem {creditBalance}.{" "}
+            Este formato usa {cost} créditos e seu saldo é {creditBalance}.{" "}
             <a href="/settings/billing" className="underline underline-offset-4">
-              Ver pacotes
+              Adicionar créditos
             </a>
             .
           </AlertDescription>
@@ -609,28 +511,27 @@ export function NewRunForm({
       ) : null}
 
       {mockMode ? (
-        <p className="text-xs text-muted-foreground">
-          Modo demonstração ativo: o conteúdo é gerado instantaneamente para teste.
-        </p>
+        <p className="text-xs text-muted-foreground">Modo demonstração ativo.</p>
       ) : null}
 
-      <div className="flex flex-col gap-3 rounded-xl border border-border bg-surface-inset/50 p-4 sm:flex-row sm:items-center sm:justify-between">
-        <div className="space-y-0.5 text-xs">
-          <p className="font-medium text-foreground">
-            Custo da geração: <span className="font-mono">{cost}</span> crédito{cost > 1 ? "s" : ""} (estorno automático em erro técnico)
+      {/* Rodapé de ação limpo + indicação discreta de diretrizes publicitárias */}
+      <div className="flex flex-col gap-4 rounded-xl border border-border bg-card p-4 sm:flex-row sm:items-center sm:justify-between">
+        <div className="space-y-1">
+          <p className="inline-flex items-center gap-1.5 text-xs font-medium text-foreground">
+            <ShieldCheck className="size-3.5 text-success" aria-hidden="true" />
+            Diretrizes publicitárias (CONAR) ativas na criação
           </p>
-          <p className="text-muted-foreground">
+          <p className="text-xs text-muted-foreground">
+            <Badge variant="outline" className="mr-1.5 font-mono text-[11px]">
+              {cost} {cost === 1 ? "crédito" : "créditos"}
+            </Badge>
             Saldo atual: <span className="font-mono text-foreground">{creditBalance} cr</span>
-            {!insufficient ? (
-              <>
-                {" "}· saldo previsto: <span className="font-mono text-foreground">{creditBalance - cost} cr</span>
-              </>
-            ) : null}
           </p>
         </div>
-        <Button onClick={submit} disabled={!canSubmit} size="lg">
-          {pending ? <Loader2 className="size-4 animate-spin" aria-hidden="true" /> : <Sparkles className="size-4" aria-hidden="true" />}
-          {pending ? "Criando seu conteúdo…" : "Criar conteúdo agora"}
+
+        <Button onClick={submit} disabled={!canSubmit} size="lg" className="min-w-[180px]">
+          <Sparkles className="size-4" aria-hidden="true" />
+          Gerar conteúdo
         </Button>
       </div>
     </div>

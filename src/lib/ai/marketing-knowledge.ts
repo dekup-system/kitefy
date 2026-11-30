@@ -8,6 +8,7 @@ import type {
   VisualThemeId,
   VisualTokens,
 } from "@/types/domain";
+import { buildPreGenerationConarDirective } from "@/lib/compliance/pre-flight";
 
 /**
  * Biblioteca Científica de Referências Publicitárias & Motor de Cruzamento v2.
@@ -974,6 +975,12 @@ export function buildAdvertisingSynthesisBlock(
     angleType: input.angleType,
     awarenessStage: matrix.audienceAnalysis.awarenessStage,
   });
+  const conarPreFlight = buildPreGenerationConarDirective({
+    objective: input.objective,
+    productInput: input.productInput,
+    brandName: input.brand?.brand_name,
+    icpDescription: input.brand?.icp_description,
+  });
 
   const antiRepBlock = matrix.antiRepetition
     ? [
@@ -1002,8 +1009,9 @@ export function buildAdvertisingSynthesisBlock(
     `5. Público-Alvo, JTBD & Critério Brasil (${matrix.audienceAnalysis.segment.toUpperCase()}): ${matrix.audienceAnalysis.consumerDirective}`,
     `6. Linguagem, Sistema 1/2, Cialdini & Ganchos: ${matrix.persuasionDirective}`,
     `7. Fundamentos dos Grandes Autores (Marketing, Comunicação & Publicidade): ${classicAuthors}`,
+    `8. Diretrizes Publicitárias Preventivas (CONAR antes da geração): ${conarPreFlight}`,
     !input.omitBrandDna && matrix.brandDnaDirective
-      ? `8. DNA Estratégico & Vetor de Tom de Voz (Kapferer / NN/g): ${matrix.brandDnaDirective}`
+      ? `9. DNA Estratégico & Vetor de Tom de Voz (Kapferer / NN/g): ${matrix.brandDnaDirective}`
       : "",
     antiRepBlock,
   ]

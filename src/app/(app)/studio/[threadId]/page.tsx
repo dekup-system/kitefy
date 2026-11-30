@@ -5,9 +5,12 @@ import {
   AlertTriangle,
   ArrowLeft,
   CheckCircle2,
+  Copy,
   Download,
   ExternalLink,
+  RefreshCw,
   ShieldCheck,
+  Sparkles,
   XCircle,
 } from "lucide-react";
 import { Alert, AlertDescription } from "@/components/ui/alert";
@@ -22,11 +25,13 @@ import { readStudioRun, runBelongsToTenant } from "@/lib/agent/runner";
 import {
   applyComplianceFixAction,
   decideStudioRunAction,
+  duplicateAssetAction,
   markAssetPostedAction,
 } from "@/lib/studio/actions";
 import { describeComplianceRule, suggestComplianceRewrite } from "@/lib/compliance/rewrite";
 import { ScheduleAssetCard } from "./schedule-asset-card";
 import { QuickFeedbackCard } from "./quick-feedback-card";
+import { CarouselEditor } from "@/components/studio/carousel-editor/CarouselEditor";
 import type { AssetScheduleMeta } from "@/lib/schedule/actions";
 import type { QuickFeedbackRating } from "@/lib/telemetry/actions";
 import { signVisualPaths } from "@/lib/agent/visual-adapter";
@@ -182,14 +187,20 @@ export default async function StudioPage({
 
   const brandQuery = await supabase
     .from("brand_profiles")
-    .select("id, brand_name")
+    .select("id, brand_name, visual_tokens")
     .eq("tenant_id", session.tenantId)
     .order("created_at", { ascending: true })
     .limit(1)
-    .maybeSingle<{ id: string; brand_name: string }>();
+    .maybeSingle<{
+      id: string;
+      brand_name: string;
+      visual_tokens: { primary?: string; accent?: string } | null;
+    }>();
 
   const brandName = brandQuery.data?.brand_name ?? "Sua marca";
   const brandId = asset?.brand_id ?? brandQuery.data?.id ?? "";
+  const brandPrimary = brandQuery.data?.visual_tokens?.primary ?? "#181331";
+  const brandAccent = brandQuery.data?.visual_tokens?.accent ?? "#FD3E01";
   // Bugfix P0.5: faz fallback para asset.content_payload quando run.view.draft não estiver no checkpointer
   const draft = (run?.view.draft ?? asset?.content_payload ?? null) as ContentPayload | null;
   const hooks =
@@ -265,8 +276,31 @@ export default async function StudioPage({
             <div className="flex flex-wrap items-center gap-2">
               <Button asChild size="sm">
                 <a href={`/api/assets/${asset.id}/export?format=zip`}>
-                  Baixar pacote completo (.ZIP) <ExternalLink className="size-3.5" aria-hidden="true" />
+                  Exportar (.ZIP) <ExternalLink className="size-3.5" aria-hidden="true" />
                 </a>
+              </Button>
+              <Button asChild variant="outline" size="sm">
+                <Link
+                  href={`/studio/new?brand=${encodeURIComponent(brandId)}&type=${encodeURIComponent(resolvedAssetType)}&objective=${encodeURIComponent(run?.view.objective ?? asset.title)}`}
+                >
+                  <Sparkles className="size-3.5" aria-hidden="true" />
+                  Gerar variação
+                </Link>
+              </Button>
+              <form action={duplicateAssetAction}>
+                <input type="hidden" name="assetId" value={asset.id} />
+                <Button type="submit" variant="outline" size="sm">
+                  <Copy className="size-3.5" aria-hidden="true" />
+                  Duplicar
+                </Button>
+              </form>
+              <Button asChild variant="outline" size="sm">
+                <Link
+                  href={`/studio/new?brand=${encodeURIComponent(brandId)}&type=${encodeURIComponent(resolvedAssetType)}&objective=${encodeURIComponent(run?.view.objective ?? asset.title)}`}
+                >
+                  <RefreshCw className="size-3.5" aria-hidden="true" />
+                  Regenerar
+                </Link>
               </Button>
               {!isExported ? (
                 <form action={markAssetPostedAction}>
@@ -274,7 +308,7 @@ export default async function StudioPage({
                   <input type="hidden" name="threadId" value={threadId} />
                   <Button type="submit" variant="outline" size="sm">
                     <CheckCircle2 className="size-3.5" aria-hidden="true" />
-                    Marcar como já postado
+                    Publicar
                   </Button>
                 </form>
               ) : null}
@@ -282,6 +316,21 @@ export default async function StudioPage({
           ) : null
         }
       />
+
+      {/* Editor Visual inline para Carrosséis e Posts */}
+      {draft &&
+      (draft.kind === "typo_carousel" ||
+        draft.kind === "hybrid_carousel" ||
+        draft.kind === "single_creative") ? (
+        <CarouselEditor
+          assetId={asset?.id ?? null}
+          threadId={threadId}
+          draft={draft}
+          signedUrls={signedUrls}
+          brandPrimary={brandPrimary}
+          brandAccent={brandAccent}
+        />
+      ) : null}
 
       {/* Content Score determinístico (0–100) + Checklist de publicação por formato */}
       <div className="grid gap-4 lg:grid-cols-[1.2fr_1fr]">

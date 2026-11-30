@@ -84,8 +84,8 @@ export default async function NewStudioRunPage({
   return (
     <div className="mx-auto max-w-3xl space-y-8">
       <PageHeader
-        title="O que vamos publicar?"
-        description="Escolha seu objetivo da semana ou clique em uma sugestão pronta. O estúdio cria o texto, verifica as regras do CONAR e entrega as imagens no tamanho certo."
+        title="Criar conteúdo"
+        description="Escolha o formato e informe sua ideia. O contexto da marca entra automaticamente."
       />
       <NewRunForm
         brands={brands}

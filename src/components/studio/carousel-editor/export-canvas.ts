@@ -1,0 +1,164 @@
+import { fontCss, type EditableSlide } from "./types";
+
+/**
+ * Renderiza um slide editado diretamente em HTML5 Canvas (1080×1350 ou 1080×1920)
+ * e inicia o download imediato em PNG de alta definição.
+ */
+export async function exportEditableSlideToPng(
+  slide: EditableSlide,
+  filename: string,
+  aspect: "4:5" | "9:16" = "4:5",
+): Promise<void> {
+  const width = 1080;
+  const height = aspect === "9:16" ? 1920 : 1350;
+  const scaleFactor = width / 540; // 2x
+
+  const canvas = document.createElement("canvas");
+  canvas.width = width;
+  canvas.height = height;
+  const ctx = canvas.getContext("2d");
+  if (!ctx) return;
+
+  // 1. Fundo
+  ctx.fillStyle = slide.backgroundColor || "#181331";
+  ctx.fillRect(0, 0, width, height);
+
+  // 2. Imagem de fundo / camada de imagem
+  if (slide.image?.url) {
+    try {
+      const img = await loadImage(slide.image.url);
+      ctx.save();
+      ctx.globalAlpha = Math.max(0, Math.min(1, slide.image.opacity / 100));
+      const scale = slide.image.scale / 100;
+      const drawW = width * scale;
+      const drawH = (img.height / img.width) * drawW;
+      const offsetX = (width - drawW) / 2 + (slide.image.x / 100) * width;
+      const offsetY = (height - drawH) / 2 + (slide.image.y / 100) * height;
+
+      if (slide.image.borderRadius > 0) {
+        roundRect(ctx, offsetX, offsetY, drawW, drawH, slide.image.borderRadius * scaleFactor);
+        ctx.clip();
+      }
+      ctx.drawImage(img, offsetX, offsetY, drawW, drawH);
+      ctx.restore();
+    } catch {
+      // Se CORS impedir leitura da imagem externa, segue com fundo e texto.
+    }
+  }
+
+  // 3. Overlay de contraste
+  if (slide.overlayOpacity > 0) {
+    ctx.fillStyle = `rgba(15, 11, 34, ${slide.overlayOpacity / 100})`;
+    ctx.fillRect(0, 0, width, height);
+  }
+
+  // 4. Blocos de texto
+  for (const block of slide.blocks) {
+    ctx.save();
+    ctx.globalAlpha = Math.max(0, Math.min(1, block.opacity / 100));
+
+    const bx = (block.x / 100) * width;
+    const by = (block.y / 100) * height;
+    const bw = (block.width / 100) * width;
+    const fontSize = Math.round(block.fontSize * scaleFactor);
+    const lineHeightPx = Math.round(fontSize * block.lineHeight);
+    const padX = block.backgroundColor || block.borderWidth > 0 ? 24 : 0;
+    const padY = block.backgroundColor || block.borderWidth > 0 ? 18 : 0;
+
+    ctx.font = `${block.fontWeight} ${fontSize}px ${fontCss(block.fontFamily)}`;
+    const cleanText = block.text.replace(/==(.+?)==/g, "$1");
+    const lines = wrapText(ctx, cleanText, Math.max(80, bw - padX * 2));
+    const totalTextH = lines.length * lineHeightPx;
+    const boxH =
+      block.height > 0 ? Math.max((block.height / 100) * height, totalTextH + padY * 2) : totalTextH + padY * 2;
+
+    if (block.backgroundColor) {
+      ctx.fillStyle = block.backgroundColor;
+      roundRect(ctx, bx, by, bw, boxH, block.borderRadius * scaleFactor);
+      ctx.fill();
+    }
+    if (block.borderWidth > 0) {
+      ctx.strokeStyle = block.borderColor || "#FFFFFF";
+      ctx.lineWidth = block.borderWidth * scaleFactor;
+      roundRect(ctx, bx, by, bw, boxH, block.borderRadius * scaleFactor);
+      ctx.stroke();
+    }
+
+    if (block.shadowIntensity > 0) {
+      ctx.shadowColor = `rgba(0, 0, 0, ${block.shadowIntensity / 100})`;
+      ctx.shadowOffsetX = block.shadowX * scaleFactor;
+      ctx.shadowOffsetY = block.shadowY * scaleFactor;
+      ctx.shadowBlur = block.shadowBlur * scaleFactor;
+    }
+
+    ctx.fillStyle = block.color;
+    ctx.textBaseline = "top";
+    ctx.textAlign = block.align;
+
+    const textAnchorX =
+      block.align === "center"
+        ? bx + bw / 2
+        : block.align === "right"
+          ? bx + bw - padX
+          : bx + padX;
+
+    lines.forEach((line, i) => {
+      ctx.fillText(line, textAnchorX, by + padY + i * lineHeightPx);
+    });
+    ctx.restore();
+  }
+
+  const dataUrl = canvas.toDataURL("image/png");
+  const link = document.createElement("a");
+  link.href = dataUrl;
+  link.download = filename;
+  link.click();
+}
+
+function loadImage(src: string): Promise<HTMLImageElement> {
+  return new Promise((resolve, reject) => {
+    const img = new Image();
+    img.crossOrigin = "anonymous";
+    img.onload = () => resolve(img);
+    img.onerror = reject;
+    img.src = src;
+  });
+}
+
+function wrapText(ctx: CanvasRenderingContext2D, text: string, maxWidth: number): string[] {
+  const paragraphs = text.split("\n");
+  const result: string[] = [];
+  for (const para of paragraphs) {
+    const words = para.split(/\s+/);
+    let current = "";
+    for (const word of words) {
+      const test = current ? `${current} ${word}` : word;
+      if (ctx.measureText(test).width > maxWidth && current) {
+        result.push(current);
+        current = word;
+      } else {
+        current = test;
+      }
+    }
+    if (current) result.push(current);
+  }
+  return result.length > 0 ? result : [""];
+}
+
+function roundRect(
+  ctx: CanvasRenderingContext2D,
+  x: number,
+  y: number,
+  w: number,
+  h: number,
+  r: number,
+) {
+  const radius = Math.min(r, w / 2, h / 2);
+  ctx.beginPath();
+  ctx.moveTo(x + radius, y);
+  ctx.arcTo(x + w, y, x + w, y + h, radius);
+  ctx.arcTo(x + w, y + h, x, y + h, radius);
+  ctx.arcTo(x, y + h, x, y, radius);
+  ctx.arcTo(x, y, x + w, y, radius);
+  ctx.closePath();
+}
