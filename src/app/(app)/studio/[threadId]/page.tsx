@@ -728,19 +728,30 @@ export default async function StudioPage({
         <TabsContent value="conteudo" className="space-y-3">
           {cleanCopyText ? (
             <Card>
-              <CardHeader className="flex-row items-center justify-between gap-2">
+              <CardHeader className="flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
                 <div>
-                  <CardTitle className="text-sm">Texto pronto para copiar e colar</CardTitle>
+                  <CardTitle className="text-sm">Texto pronto para copiar e baixar</CardTitle>
                   <CardDescription className="text-xs">
-                    Formatado em texto limpo, sem símbolos de código ou marcações de IA.
+                    Copie o texto limpo ou baixe diretamente em Markdown (.MD) ou HTML (.HTML).
                   </CardDescription>
                 </div>
-                <div className="flex items-center gap-2">
+                <div className="flex flex-wrap items-center gap-2">
                   <CopyButton value={cleanCopyText} label="Copiar tudo" size="sm" />
                   {approved && asset ? (
-                    <Button asChild variant="outline" size="sm">
-                      <a href={`/api/assets/${asset.id}/export?format=html`}>Baixar HTML</a>
-                    </Button>
+                    <>
+                      <Button asChild variant="outline" size="sm">
+                        <a href={`/api/assets/${asset.id}/export?format=md`}>
+                          <Download className="size-3.5" aria-hidden="true" />
+                          Baixar Markdown (.MD)
+                        </a>
+                      </Button>
+                      <Button asChild size="sm">
+                        <a href={`/api/assets/${asset.id}/export?format=html`}>
+                          <Download className="size-3.5" aria-hidden="true" />
+                          Baixar HTML
+                        </a>
+                      </Button>
+                    </>
                   ) : null}
                 </div>
               </CardHeader>
@@ -833,7 +844,20 @@ export default async function StudioPage({
         </TabsContent>
 
         {jsonLdText ? (
-          <TabsContent value="jsonld">
+          <TabsContent value="jsonld" className="space-y-3">
+            {approved && asset ? (
+              <div className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-border bg-card px-4 py-3">
+                <p className="text-xs text-muted-foreground">
+                  Cole o código abaixo no <code className="font-mono">&lt;head&gt;</code> da página ou baixe o arquivo pronto.
+                </p>
+                <Button asChild size="sm">
+                  <a href={`/api/assets/${asset.id}/export?format=jsonld`}>
+                    <Download className="size-3.5" aria-hidden="true" />
+                    Baixar Schema (.JSON-LD)
+                  </a>
+                </Button>
+              </div>
+            ) : null}
             <CodeBlock code={jsonLdText} language="json" title="Dados estruturados Schema.org para o seu site" />
           </TabsContent>
         ) : null}

@@ -57,9 +57,7 @@ export default async function LoginPage({
           </ul>
         </div>
 
-        <p className="text-xs text-muted-foreground">
-          Conteúdo entregue para exportação — cópia em 1 clique, PNG, Markdown, HTML e JSON-LD.
-        </p>
+        <div />
       </div>
 
       <div className="flex items-center justify-center p-6 sm:p-10">
