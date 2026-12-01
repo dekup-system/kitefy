@@ -73,6 +73,67 @@ function renderVectorSvg(shape: EditableVectorShape) {
           </text>
         </svg>
       );
+    case "split_panel":
+      return <div className="h-full w-full" style={{ backgroundColor: shape.color }} />;
+    case "wave_divider":
+      return (
+        <svg viewBox="0 0 100 40" className="h-full w-full" preserveAspectRatio="none">
+          <path
+            d="M0,22 C28,4 72,38 100,16 L100,40 L0,40 Z"
+            fill={shape.color}
+          />
+        </svg>
+      );
+    case "swiss_lines":
+      return (
+        <svg viewBox="0 0 100 100" className="h-full w-full" preserveAspectRatio="none">
+          <line x1="0" y1="0" x2="100" y2="0" stroke={shape.color} strokeWidth="0.9" />
+          <line x1="0" y1="100" x2="100" y2="100" stroke={shape.color} strokeWidth="0.9" />
+          <line x1="25" y1="0" x2="25" y2="100" stroke={shape.color} strokeWidth="0.6" />
+          <line x1="75" y1="0" x2="75" y2="100" stroke={shape.color} strokeWidth="0.6" />
+        </svg>
+      );
+    case "brush_highlight":
+      return (
+        <svg viewBox="0 0 200 32" className="h-full w-full" preserveAspectRatio="none">
+          <path
+            d="M4,18 Q48,6 104,15 T196,12 L192,26 Q130,30 82,24 T6,27 Z"
+            fill={shape.color}
+          />
+        </svg>
+      );
+    case "geometric_badge":
+      return (
+        <svg viewBox="0 0 100 100" className="h-full w-full">
+          <circle cx="50" cy="50" r="44" fill="none" stroke={shape.color} strokeWidth="3" strokeDasharray="6 5" />
+          <circle cx="50" cy="50" r="30" fill={shape.color} fillOpacity="0.22" />
+        </svg>
+      );
+    case "swipe_arrow":
+      return (
+        <div
+          className="flex h-full w-full items-center justify-end gap-1.5 font-mono text-[10px] font-semibold uppercase tracking-[0.16em]"
+          style={{ color: shape.color }}
+        >
+          <span>{shape.label || "Arraste"}</span>
+          <span aria-hidden="true">→</span>
+        </div>
+      );
+    case "big_numeral":
+      return (
+        <svg viewBox="0 0 120 96" className="h-full w-full">
+          <text
+            x="0"
+            y="84"
+            fontSize="94"
+            fontWeight="800"
+            fontFamily="var(--font-editorial-serif), Georgia, serif"
+            fill={shape.color}
+          >
+            {shape.label || "01"}
+          </text>
+        </svg>
+      );
   }
 }
 
@@ -251,44 +312,68 @@ export function SlideCanvas({
         }`}
         style={{ backgroundColor: slide.backgroundColor }}
       >
-        {/* Camada de imagem (z-0 — sempre atrás de vetores e textos) */}
-        {slide.image?.url ? (
-          <div
-            onPointerDown={startDragImage}
-            className={`absolute inset-0 z-0 cursor-move ${
-              selection.type === "image" ? "ring-2 ring-inset ring-brand-signal" : ""
-            }`}
-          >
-            {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img
-              src={slide.image.url}
-              alt=""
-              draggable={false}
-              className="h-full w-full object-cover"
-              style={{
-                transform: `translate(${slide.image.x}%, ${slide.image.y}%) scale(${slide.image.scale / 100})`,
-                opacity: slide.image.opacity / 100,
-                borderRadius: `${slide.image.borderRadius}px`,
-                border:
-                  slide.image.borderWidth > 0
-                    ? `${slide.image.borderWidth}px solid ${slide.image.borderColor}`
-                    : undefined,
-                boxShadow:
-                  slide.image.shadowIntensity > 0
-                    ? `0 8px ${slide.image.shadowBlur}px rgba(0,0,0,${slide.image.shadowIntensity / 100})`
-                    : undefined,
-              }}
-            />
-          </div>
-        ) : null}
+        {/* Camada de imagem (z-0 — suporta full, top_split 52% ou framed_card de revista) */}
+        {slide.image?.url ? (() => {
+          const frameMode = slide.image.frameMode ?? "full";
+          const frameStyle: React.CSSProperties =
+            frameMode === "top_split"
+              ? { left: 0, top: 0, width: "100%", height: "50%", overflow: "hidden" }
+              : frameMode === "framed_card"
+                ? {
+                    left: "7%",
+                    top: "14%",
+                    width: "86%",
+                    height: "42%",
+                    overflow: "hidden",
+                    borderRadius: `${Math.round(14 * scale)}px`,
+                    boxShadow: "0 12px 28px rgba(0,0,0,0.18)",
+                  }
+                : { inset: 0, overflow: "hidden" };
+          return (
+            <div
+              onPointerDown={startDragImage}
+              className={`absolute z-0 cursor-move ${
+                selection.type === "image" ? "ring-2 ring-inset ring-brand-signal" : ""
+              }`}
+              style={frameStyle}
+            >
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              <img
+                src={slide.image.url}
+                alt=""
+                draggable={false}
+                className="h-full w-full object-cover"
+                style={{
+                  transform: `translate(${slide.image.x}%, ${slide.image.y}%) scale(${slide.image.scale / 100})`,
+                  opacity: slide.image.opacity / 100,
+                  borderRadius: frameMode === "full" ? `${slide.image.borderRadius * scale}px` : undefined,
+                  border:
+                    slide.image.borderWidth > 0
+                      ? `${slide.image.borderWidth * scale}px solid ${slide.image.borderColor}`
+                      : undefined,
+                }}
+              />
+            </div>
+          );
+        })() : null}
 
-        {/* Overlay (z-10) */}
-        {slide.overlayOpacity > 0 ? (
-          <div
-            className="pointer-events-none absolute inset-0 z-10"
-            style={{ backgroundColor: `rgba(15, 11, 34, ${slide.overlayOpacity / 100})` }}
-          />
-        ) : null}
+        {/* Overlay / Gradiente cinematográfico (z-10) */}
+        {slide.overlayOpacity > 0 ? (() => {
+          const alpha = Math.min(0.92, slide.overlayOpacity / 100);
+          const styleMode = slide.overlayStyle ?? "flat";
+          const bg =
+            styleMode === "bottom_gradient"
+              ? `linear-gradient(to bottom, rgba(12,10,24,${(alpha * 0.22).toFixed(2)}) 0%, rgba(12,10,24,${(alpha * 0.35).toFixed(2)}) 36%, rgba(12,10,24,${Math.min(0.92, alpha * 1.45).toFixed(2)}) 72%, rgba(12,10,24,${Math.min(0.96, alpha * 1.65).toFixed(2)}) 100%)`
+              : styleMode === "top_gradient"
+                ? `linear-gradient(to top, rgba(12,10,24,${(alpha * 0.18).toFixed(2)}) 0%, rgba(12,10,24,${Math.min(0.9, alpha * 1.45).toFixed(2)}) 100%)`
+                : `rgba(15, 11, 34, ${alpha})`;
+          return (
+            <div
+              className="pointer-events-none absolute inset-0 z-10"
+              style={{ background: bg }}
+            />
+          );
+        })() : null}
 
         {/* Camadas vetoriais SVG (z-20 — sempre atrás do texto) */}
         {(slide.vectors ?? []).map((shape) => {

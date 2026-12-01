@@ -32,24 +32,42 @@ export async function exportEditableSlideToPng(
   ctx.fillStyle = slide.backgroundColor || "#181331";
   ctx.fillRect(0, 0, width, height);
 
-  // 2. Imagem de fundo com matemática idêntica ao CSS `object-cover` + translate + scale
+  // 2. Imagem de fundo com suporte a full, top_split (50%) e framed_card (janela de revista)
   if (slide.image?.url) {
     try {
       const img = await loadImage(slide.image.url);
       ctx.save();
       ctx.globalAlpha = Math.max(0, Math.min(1, slide.image.opacity / 100));
 
-      const coverScale = Math.max(width / img.width, height / img.height);
+      const frameMode = slide.image.frameMode ?? "full";
+      const fx = frameMode === "framed_card" ? Math.round(width * 0.07) : 0;
+      const fy = frameMode === "framed_card" ? Math.round(height * 0.14) : 0;
+      const fw = frameMode === "framed_card" ? Math.round(width * 0.86) : width;
+      const fh =
+        frameMode === "top_split"
+          ? Math.round(height * 0.5)
+          : frameMode === "framed_card"
+            ? Math.round(height * 0.42)
+            : height;
+      const frameRadius =
+        frameMode === "framed_card"
+          ? Math.round(14 * scaleFactor)
+          : slide.image.borderRadius > 0
+            ? slide.image.borderRadius * scaleFactor
+            : 0;
+
+      if (frameMode !== "full" || frameRadius > 0) {
+        roundRect(ctx, fx, fy, fw, fh, frameRadius);
+        ctx.clip();
+      }
+
+      const coverScale = Math.max(fw / img.width, fh / img.height);
       const userScale = slide.image.scale / 100;
       const drawW = img.width * coverScale * userScale;
       const drawH = img.height * coverScale * userScale;
-      const offsetX = (width - drawW) / 2 + (slide.image.x / 100) * width;
-      const offsetY = (height - drawH) / 2 + (slide.image.y / 100) * height;
+      const offsetX = fx + (fw - drawW) / 2 + (slide.image.x / 100) * fw;
+      const offsetY = fy + (fh - drawH) / 2 + (slide.image.y / 100) * fh;
 
-      if (slide.image.borderRadius > 0) {
-        roundRect(ctx, 0, 0, width, height, slide.image.borderRadius * scaleFactor);
-        ctx.clip();
-      }
       ctx.drawImage(img, offsetX, offsetY, drawW, drawH);
       ctx.restore();
     } catch {
@@ -57,9 +75,25 @@ export async function exportEditableSlideToPng(
     }
   }
 
-  // 3. Overlay de contraste
+  // 3. Overlay / Gradiente cinematográfico de contraste
   if (slide.overlayOpacity > 0) {
-    ctx.fillStyle = `rgba(15, 11, 34, ${slide.overlayOpacity / 100})`;
+    const alpha = Math.min(0.92, slide.overlayOpacity / 100);
+    const styleMode = slide.overlayStyle ?? "flat";
+    if (styleMode === "bottom_gradient") {
+      const grad = ctx.createLinearGradient(0, 0, 0, height);
+      grad.addColorStop(0, `rgba(12, 10, 24, ${(alpha * 0.22).toFixed(2)})`);
+      grad.addColorStop(0.36, `rgba(12, 10, 24, ${(alpha * 0.35).toFixed(2)})`);
+      grad.addColorStop(0.72, `rgba(12, 10, 24, ${Math.min(0.92, alpha * 1.45).toFixed(2)})`);
+      grad.addColorStop(1, `rgba(12, 10, 24, ${Math.min(0.96, alpha * 1.65).toFixed(2)})`);
+      ctx.fillStyle = grad;
+    } else if (styleMode === "top_gradient") {
+      const grad = ctx.createLinearGradient(0, height, 0, 0);
+      grad.addColorStop(0, `rgba(12, 10, 24, ${(alpha * 0.18).toFixed(2)})`);
+      grad.addColorStop(1, `rgba(12, 10, 24, ${Math.min(0.9, alpha * 1.45).toFixed(2)})`);
+      ctx.fillStyle = grad;
+    } else {
+      ctx.fillStyle = `rgba(15, 11, 34, ${alpha})`;
+    }
     ctx.fillRect(0, 0, width, height);
   }
 
@@ -121,6 +155,55 @@ export async function exportEditableSlideToPng(
       ctx.font = `800 ${Math.round(sh * 1.1)}px Georgia, serif`;
       ctx.textBaseline = "top";
       ctx.fillText("“", sx, sy);
+    } else if (shape.kind === "split_panel") {
+      ctx.fillRect(sx, sy, sw, sh);
+    } else if (shape.kind === "wave_divider") {
+      ctx.beginPath();
+      ctx.moveTo(sx, sy + sh * 0.55);
+      ctx.bezierCurveTo(sx + sw * 0.28, sy + sh * 0.1, sx + sw * 0.72, sy + sh * 0.95, sx + sw, sy + sh * 0.4);
+      ctx.lineTo(sx + sw, sy + sh);
+      ctx.lineTo(sx, sy + sh);
+      ctx.closePath();
+      ctx.fill();
+    } else if (shape.kind === "swiss_lines") {
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.moveTo(sx, sy);
+      ctx.lineTo(sx + sw, sy);
+      ctx.moveTo(sx, sy + sh);
+      ctx.lineTo(sx + sw, sy + sh);
+      ctx.moveTo(sx + sw * 0.25, sy);
+      ctx.lineTo(sx + sw * 0.25, sy + sh);
+      ctx.moveTo(sx + sw * 0.75, sy);
+      ctx.lineTo(sx + sw * 0.75, sy + sh);
+      ctx.stroke();
+    } else if (shape.kind === "brush_highlight") {
+      roundRect(ctx, sx, sy + sh * 0.18, sw, Math.max(10, sh * 0.65), 14);
+      ctx.fill();
+    } else if (shape.kind === "geometric_badge") {
+      const cx = sx + sw / 2;
+      const cy = sy + sh / 2;
+      const r = Math.min(sw, sh) * 0.44;
+      ctx.lineWidth = 5;
+      ctx.setLineDash([12, 10]);
+      ctx.beginPath();
+      ctx.arc(cx, cy, r, 0, Math.PI * 2);
+      ctx.stroke();
+      ctx.setLineDash([]);
+      ctx.globalAlpha = Math.max(0, Math.min(1, (shape.opacity / 100) * 0.25));
+      ctx.beginPath();
+      ctx.arc(cx, cy, r * 0.68, 0, Math.PI * 2);
+      ctx.fill();
+    } else if (shape.kind === "swipe_arrow") {
+      ctx.font = `600 ${Math.round(10 * scaleFactor)}px ${resolveCanvasFontCss("mono")}`;
+      ctx.textBaseline = "middle";
+      ctx.textAlign = "right";
+      ctx.fillText(`${(shape.label || "ARRASTE").toUpperCase()} →`, sx + sw, sy + sh / 2);
+    } else if (shape.kind === "big_numeral") {
+      ctx.font = `800 ${Math.round(sh * 0.92)}px ${resolveCanvasFontCss("serif")}`;
+      ctx.textBaseline = "top";
+      ctx.textAlign = "left";
+      ctx.fillText(shape.label || "01", sx, sy);
     }
     ctx.restore();
   }

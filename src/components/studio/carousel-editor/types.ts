@@ -12,9 +12,9 @@ export const CANVAS_REF_WIDTH = 390;
 
 export const FONT_OPTIONS: { value: EditorFontFamily; label: string; css: string }[] = [
   { value: "sans", label: "Sans Editorial", css: "var(--font-geist-sans), Inter, system-ui, sans-serif" },
-  { value: "serif", label: "Serif Clássica", css: "Georgia, 'Times New Roman', serif" },
-  { value: "display", label: "Display Forte", css: "'Trebuchet MS', 'Arial Black', system-ui, sans-serif" },
-  { value: "handwriting", label: "Escrita à mão", css: "var(--font-handwriting), 'Caveat', 'Segoe Print', cursive" },
+  { value: "serif", label: "Serif Editorial", css: "var(--font-editorial-serif), 'Playfair Display', Georgia, serif" },
+  { value: "display", label: "Display Geométrica", css: "var(--font-editorial-display), 'Space Grotesk', system-ui, sans-serif" },
+  { value: "handwriting", label: "Escrita à mão", css: "var(--font-handwriting), 'Caveat', cursive" },
   { value: "mono", label: "Mono Técnico", css: "var(--font-geist-mono), ui-monospace, monospace" },
 ];
 
@@ -64,6 +64,8 @@ export interface EditableTextBlock {
   shadowBlur: number; // 0..40
 }
 
+export type ImageFrameMode = "full" | "top_split" | "framed_card";
+
 export interface EditableImageLayer {
   url: string;
   x: number; // % offset (-50..50)
@@ -75,6 +77,8 @@ export interface EditableImageLayer {
   borderRadius: number; // 0..48
   shadowIntensity: number; // 0..100
   shadowBlur: number; // 0..40
+  /** Arquitetura de enquadramento da foto IA: tela cheia, split superior 50% ou janela emoldurada. */
+  frameMode?: ImageFrameMode;
 }
 
 export type VectorShapeKind =
@@ -84,7 +88,14 @@ export type VectorShapeKind =
   | "editorial_frame"
   | "diagonal_band"
   | "glow_orb"
-  | "quote_mark";
+  | "quote_mark"
+  | "split_panel"
+  | "wave_divider"
+  | "swiss_lines"
+  | "brush_highlight"
+  | "geometric_badge"
+  | "swipe_arrow"
+  | "big_numeral";
 
 export interface EditableVectorShape {
   id: string;
@@ -95,6 +106,8 @@ export interface EditableVectorShape {
   height: number; // %
   color: string;
   opacity: number; // 0..100
+  /** Texto curto opcional (ex.: numeral gigante "02" ou selo "ARRASTE →"). */
+  label?: string;
 }
 
 export interface EditableLogoLayer {
@@ -105,10 +118,14 @@ export interface EditableLogoLayer {
   opacity: number; // 0..100
 }
 
+export type OverlayStyle = "flat" | "bottom_gradient" | "top_gradient";
+
 export interface EditableSlide {
   id: string;
   backgroundColor: string;
   overlayOpacity: number; // 0..85
+  /** Estilo do véu de contraste: gradiente cinematográfico na base/topo ou véu chapado. */
+  overlayStyle?: OverlayStyle;
   image: EditableImageLayer | null;
   logo?: EditableLogoLayer | null;
   vectors?: EditableVectorShape[];
