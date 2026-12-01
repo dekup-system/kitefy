@@ -66,7 +66,7 @@ export default async function TelemetryPage() {
 
   const brandOptions = (brands.data ?? []) as { id: string; brand_name: string }[];
   const assetOptions = (assets.data ?? []) as { id: string; title: string; brand_id: string }[];
-  const telemetryRows = (rows.data ?? []) as Pick<
+  const allTelemetryRows = (rows.data ?? []) as Pick<
     PerformanceTelemetryRow,
     | "id"
     | "channel_label"
@@ -79,6 +79,12 @@ export default async function TelemetryPage() {
     | "source_mode"
     | "recorded_at"
   >[];
+  // Separa métricas reais (manual/CSV/GA4) das avaliações qualitativas rápidas (feedback_*)
+  // para nunca exibir impressões/salvamentos sintéticos como se fossem dados reais da rede.
+  const telemetryRows = allTelemetryRows.filter(
+    (r) => !r.channel_label.startsWith("feedback_"),
+  );
+  const quickFeedbackCount = allTelemetryRows.length - telemetryRows.length;
   const armRows = (arms.data ?? []) as Pick<BanditArmStatRow, "arm_key" | "alpha" | "beta" | "pulls">[];
   const planTier: PlanTier = tenantQuery.data?.plan_tier ?? "essential";
   const ga4Included = session.isPlatformAdmin || PLANS[planTier].includes.ga4Webhook;
@@ -142,6 +148,11 @@ export default async function TelemetryPage() {
       ) : (
         <>
           <TelemetryCharts rows={telemetryRows} arms={armRows} />
+          {quickFeedbackCount > 0 ? (
+            <p className="text-xs text-muted-foreground">
+              Nota: {quickFeedbackCount} avaliação(ões) rápida(s) (&ldquo;Bombou&rdquo; / &ldquo;Foi bem&rdquo; / &ldquo;Fraco&rdquo;) estão sendo usadas apenas no aprendizado de aberturas do estúdio e não entram na soma de impressões reais acima.
+            </p>
+          ) : null}
           <Tabs defaultValue="registrar" className="space-y-4">
           <TabsList className="flex h-auto flex-wrap gap-1">
             <TabsTrigger value="registrar">Registrar</TabsTrigger>

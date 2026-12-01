@@ -11,6 +11,7 @@ import type { OrganicStudioStateType, OrganicStudioUpdate } from "@/lib/agent/st
 import { armKey, selectArms } from "@/lib/agent/bandit";
 import { generateAssetContent } from "@/lib/ai/generate";
 import { crossReferenceAdvertisingContext } from "@/lib/ai/marketing-knowledge";
+import { resolveNicheArtDirection } from "@/lib/visual/niche-design-intelligence";
 import { embedOne, toPgVector } from "@/lib/ai/embeddings";
 import { buildRetryFeedback, evaluateCompliance } from "@/lib/agent/compliance-adapter";
 import { renderAndUploadVisuals } from "@/lib/agent/visual-adapter";
@@ -313,6 +314,27 @@ export async function strategyOrchestratorNode(
     recentTitlesAndHooks,
     seed: state.threadId,
   });
+
+  const nicheArt = resolveNicheArtDirection(
+    [
+      state.brandContext.brand_name,
+      state.brandContext.icp_description,
+      state.objective,
+      state.productInput,
+      ...(state.brandContext.entity_facts ?? []).map((f) => f.claim),
+    ]
+      .filter(Boolean)
+      .join(" "),
+  );
+
+  strategyBrief.designDirective = [
+    strategyBrief.designDirective,
+    "",
+    `DIREÇÃO DE ARTE E DESIGN POR NICHO (${nicheArt.label}):`,
+    `- Estética fotográfica / prompts de imagem IA: ${nicheArt.photographyMood}`,
+    `- Nuance de tom editorial para este nicho: ${nicheArt.toneNuance}`,
+    `- Regra de diagramação limpa (anti-sobreposição): títulos de slide objetivos (máx. 8–12 palavras) e corpo conciso (máx. 22–32 palavras) para manter respiro editorial de alto padrão.`,
+  ].join("\n");
 
   log.info("Orquestração estratégica concluída", {
     threadId: state.threadId,

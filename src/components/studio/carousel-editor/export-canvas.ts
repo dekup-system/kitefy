@@ -1,17 +1,26 @@
-import { fontCss, type EditableSlide } from "./types";
+import { CANVAS_REF_WIDTH, resolveCanvasFontCss, type EditableSlide } from "./types";
 
 /**
  * Renderiza um slide editado diretamente em HTML5 Canvas (1080×1350 ou 1080×1920)
- * e inicia o download imediato em PNG de alta definição.
+ * com escala matemática idêntica à prévia (`width / CANVAS_REF_WIDTH`) para
+ * fidelidade 1:1 no celular e no desktop, iniciando o download imediato em PNG.
  */
 export async function exportEditableSlideToPng(
   slide: EditableSlide,
   filename: string,
   aspect: "4:5" | "9:16" = "4:5",
 ): Promise<void> {
+  if (typeof document !== "undefined" && document.fonts?.ready) {
+    try {
+      await document.fonts.ready;
+    } catch {
+      // Segue normalmente caso o navegador não exponha FontFaceSet.ready.
+    }
+  }
+
   const width = 1080;
   const height = aspect === "9:16" ? 1920 : 1350;
-  const scaleFactor = width / 540; // 2x
+  const scaleFactor = width / CANVAS_REF_WIDTH; // ~2.769x (exatamente proporcional à prévia)
 
   const canvas = document.createElement("canvas");
   canvas.width = width;
@@ -23,20 +32,22 @@ export async function exportEditableSlideToPng(
   ctx.fillStyle = slide.backgroundColor || "#181331";
   ctx.fillRect(0, 0, width, height);
 
-  // 2. Imagem de fundo / camada de imagem
+  // 2. Imagem de fundo com matemática idêntica ao CSS `object-cover` + translate + scale
   if (slide.image?.url) {
     try {
       const img = await loadImage(slide.image.url);
       ctx.save();
       ctx.globalAlpha = Math.max(0, Math.min(1, slide.image.opacity / 100));
-      const scale = slide.image.scale / 100;
-      const drawW = width * scale;
-      const drawH = (img.height / img.width) * drawW;
+
+      const coverScale = Math.max(width / img.width, height / img.height);
+      const userScale = slide.image.scale / 100;
+      const drawW = img.width * coverScale * userScale;
+      const drawH = img.height * coverScale * userScale;
       const offsetX = (width - drawW) / 2 + (slide.image.x / 100) * width;
       const offsetY = (height - drawH) / 2 + (slide.image.y / 100) * height;
 
       if (slide.image.borderRadius > 0) {
-        roundRect(ctx, offsetX, offsetY, drawW, drawH, slide.image.borderRadius * scaleFactor);
+        roundRect(ctx, 0, 0, width, height, slide.image.borderRadius * scaleFactor);
         ctx.clip();
       }
       ctx.drawImage(img, offsetX, offsetY, drawW, drawH);
@@ -67,8 +78,8 @@ export async function exportEditableSlideToPng(
       roundRect(ctx, sx, sy, sw, Math.max(8, sh), 999);
       ctx.fill();
     } else if (shape.kind === "editorial_frame") {
-      ctx.lineWidth = 4;
-      roundRect(ctx, sx, sy, sw, sh, 16);
+      ctx.lineWidth = Math.round(2 * scaleFactor);
+      roundRect(ctx, sx, sy, sw, sh, Math.round(8 * scaleFactor));
       ctx.stroke();
     } else if (shape.kind === "glow_orb") {
       const cx = sx + sw / 2;
@@ -114,16 +125,27 @@ export async function exportEditableSlideToPng(
     ctx.restore();
   }
 
-  // 3.8. Logomarca real da marca
+  // 3.8. Logomarca real da marca — enquadrada com object-contain e limites seguros
   if (slide.logo?.url) {
     try {
       const logoImg = await loadImage(slide.logo.url);
       ctx.save();
       ctx.globalAlpha = Math.max(0, Math.min(1, slide.logo.opacity / 100));
-      const lx = (slide.logo.x / 100) * width;
-      const ly = (slide.logo.y / 100) * height;
-      const drawW = Math.round((slide.logo.width / 100) * width);
-      const drawH = Math.round((logoImg.height / logoImg.width) * drawW);
+
+      const boxW = Math.round((slide.logo.width / 100) * width);
+      const boxH = Math.round(height * 0.105);
+      const fitScale = Math.min(boxW / logoImg.width, boxH / logoImg.height);
+      const drawW = Math.round(logoImg.width * fitScale);
+      const drawH = Math.round(logoImg.height * fitScale);
+
+      const safeX = Math.max(2, Math.min(96 - slide.logo.width, slide.logo.x));
+      const safeY = Math.max(2, Math.min(87, slide.logo.y));
+      const rawLx = (safeX / 100) * width;
+      const rawLy = (safeY / 100) * height + (boxH - drawH) / 2;
+
+      const lx = Math.max(24, Math.min(width - drawW - 24, rawLx));
+      const ly = Math.max(24, Math.min(height - drawH - 24, rawLy));
+
       ctx.drawImage(logoImg, lx, ly, drawW, drawH);
       ctx.restore();
     } catch {
@@ -131,7 +153,7 @@ export async function exportEditableSlideToPng(
     }
   }
 
-  // 4. Blocos de texto
+  // 4. Blocos de texto com escala 1:1 idêntica à prévia
   for (const block of slide.blocks) {
     ctx.save();
     ctx.globalAlpha = Math.max(0, Math.min(1, block.opacity / 100));
@@ -141,15 +163,23 @@ export async function exportEditableSlideToPng(
     const bw = (block.width / 100) * width;
     const fontSize = Math.round(block.fontSize * scaleFactor);
     const lineHeightPx = Math.round(fontSize * block.lineHeight);
-    const padX = block.backgroundColor || block.borderWidth > 0 ? 24 : 0;
-    const padY = block.backgroundColor || block.borderWidth > 0 ? 18 : 0;
+    const hasBox = Boolean(block.backgroundColor) || block.borderWidth > 0;
+    const padX = Math.round((hasBox ? 12 : 4) * scaleFactor);
+    const padY = Math.round((hasBox ? 8 : 2) * scaleFactor);
 
-    ctx.font = `${block.fontWeight} ${fontSize}px ${fontCss(block.fontFamily)}`;
+    ctx.font = `${block.fontWeight} ${fontSize}px ${resolveCanvasFontCss(block.fontFamily)}`;
+    if ("letterSpacing" in ctx && block.letterSpacing !== 0) {
+      (ctx as CanvasRenderingContext2D & { letterSpacing?: string }).letterSpacing =
+        `${(block.letterSpacing * scaleFactor).toFixed(2)}px`;
+    }
+
     const cleanText = block.text.replace(/==(.+?)==/g, "$1");
     const lines = wrapText(ctx, cleanText, Math.max(80, bw - padX * 2));
     const totalTextH = lines.length * lineHeightPx;
     const boxH =
-      block.height > 0 ? Math.max((block.height / 100) * height, totalTextH + padY * 2) : totalTextH + padY * 2;
+      block.height > 0
+        ? Math.max((block.height / 100) * height, totalTextH + padY * 2)
+        : totalTextH + padY * 2;
 
     if (block.backgroundColor) {
       ctx.fillStyle = block.backgroundColor;
@@ -158,7 +188,7 @@ export async function exportEditableSlideToPng(
     }
     if (block.borderWidth > 0) {
       ctx.strokeStyle = block.borderColor || "#FFFFFF";
-      ctx.lineWidth = block.borderWidth * scaleFactor;
+      ctx.lineWidth = Math.max(2, block.borderWidth * scaleFactor);
       roundRect(ctx, bx, by, bw, boxH, block.borderRadius * scaleFactor);
       ctx.stroke();
     }
@@ -211,7 +241,7 @@ export async function exportAllEditableSlidesToPng(
       aspect,
     );
     if (i < slides.length - 1) {
-      await new Promise((resolve) => setTimeout(resolve, 220));
+      await new Promise((resolve) => setTimeout(resolve, 260));
     }
   }
 }

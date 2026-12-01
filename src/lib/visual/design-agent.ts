@@ -5,19 +5,30 @@ import type {
   VisualThemeId,
 } from "@/types/domain";
 import {
+  CANVAS_REF_WIDTH,
   createDefaultTextBlock,
   type EditableSlide,
+  type EditableTextBlock,
   type EditableVectorShape,
 } from "@/components/studio/carousel-editor/types";
+import {
+  resolveEditorialPalette,
+  resolveNicheArtDirection,
+  type NicheArtDirection,
+} from "./niche-design-intelligence";
 
 /**
- * Agente Especializado em Design Editorial & Vetores (custo US$ 0,00).
+ * Agente Especializado em Design Editorial, Direção de Arte por Nicho e
+ * Layout Anti-Sobreposição (custo US$ 0,00).
  *
- * Cruza a paleta cromática da marca, o estilo visual (`visualTheme`) e o papel
- * narrativo de cada slide (cover, point, data, quote, cta) aplicando Gestalt,
- * regra 60-30-10 e hierarquia tipográfica para compor camadas vetoriais SVG +
- * gradientes + sombras equilibradas — eliminando slides "lisos sem design".
+ * Cruza o perfil do nicho/produto/público da marca com a paleta, tipografia
+ * editorial, motivos vetoriais e um solver vertical determinístico que garante:
+ *  - ZERO sobreposição de elementos (título, corpo, barras, tags e logo);
+ *  - Logomarca sempre enquadrada com segurança dentro dos limites do slide;
+ *  - Ritmo visual editorial autoral adaptado ao nicho (nunca template genérico).
  */
+
+const REF_HEIGHT_4_5 = CANVAS_REF_WIDTH * 1.25; // 487.5px (proporção 4:5 exata)
 
 function hexToRgb(hex: string): { r: number; g: number; b: number } {
   const clean = hex.replace("#", "").trim();
@@ -41,29 +52,170 @@ function isDarkHex(hex: string): boolean {
   return lum < 0.52;
 }
 
-function buildVectorComposition(input: {
+/**
+ * Estima a altura ocupada (em % da altura 4:5 do slide) de um bloco de texto,
+ * com margem de segurança para fontes serifadas/bold e quebras de palavra.
+ */
+function estimateTextHeightPct(input: {
+  text: string;
+  fontSize: number;
+  lineHeight: number;
+  widthPct: number;
+  fontWeight?: number;
+  hasBox?: boolean;
+}): number {
+  const clean = input.text.replace(/==(.+?)==/g, "$1").trim();
+  if (!clean) return 0;
+
+  const boxWidthPx = (input.widthPct / 100) * CANVAS_REF_WIDTH - (input.hasBox ? 24 : 8);
+  const avgCharFactor = (input.fontWeight ?? 400) >= 700 ? 0.6 : 0.54;
+  const charsPerLine = Math.max(8, Math.floor(boxWidthPx / Math.max(6, input.fontSize * avgCharFactor)));
+
+  let totalLines = 0;
+  for (const para of clean.split("\n")) {
+    const words = para.split(/\s+/).filter(Boolean);
+    if (words.length === 0) {
+      totalLines += 1;
+      continue;
+    }
+    let lineLen = 0;
+    let linesInPara = 1;
+    for (const word of words) {
+      const addLen = lineLen === 0 ? word.length : word.length + 1;
+      if (lineLen > 0 && lineLen + addLen > charsPerLine) {
+        linesInPara += 1;
+        lineLen = word.length;
+      } else {
+        lineLen += addLen;
+      }
+    }
+    totalLines += linesInPara;
+  }
+
+  const paddingPx = input.hasBox ? 18 : 6;
+  const heightPx = totalLines * input.fontSize * input.lineHeight + paddingPx;
+  return (heightPx / REF_HEIGHT_4_5) * 100;
+}
+
+/**
+ * Resolve posicionamento vertical sem sobreposição para Título + Barra + Corpo.
+ * Se o conjunto ultrapassar o limite inferior seguro (`maxBottomY`), reduz
+ * proporcionalmente o tamanho das fontes até tudo caber com respiro visual.
+ */
+function solveVerticalFlow(input: {
+  title: string;
+  body: string;
+  startY: number;
+  minStartY: number;
+  maxBottomY: number;
+  widthPct: number;
+  initialTitleSize: number;
+  initialBodySize: number;
+  titleLineHeight: number;
+  bodyLineHeight: number;
+  hasAccentBar: boolean;
+}): {
+  barY: number;
+  titleY: number;
+  bodyY: number;
+  titleFontSize: number;
+  bodyFontSize: number;
+  bottomY: number;
+} {
+  let titleFontSize = input.initialTitleSize;
+  let bodyFontSize = input.initialBodySize;
+  let startY = input.startY;
+
+  const barH = input.hasAccentBar ? 1.0 : 0;
+  const gapAfterBar = input.hasAccentBar ? 2.4 : 0;
+  const gapTitleBody = 3.0;
+
+  for (let attempt = 0; attempt < 10; attempt += 1) {
+    const titleH = estimateTextHeightPct({
+      text: input.title,
+      fontSize: titleFontSize,
+      lineHeight: input.titleLineHeight,
+      widthPct: input.widthPct,
+      fontWeight: 800,
+    });
+    const bodyH = estimateTextHeightPct({
+      text: input.body,
+      fontSize: bodyFontSize,
+      lineHeight: input.bodyLineHeight,
+      widthPct: input.widthPct,
+      fontWeight: 400,
+    });
+
+    const totalH = barH + gapAfterBar + titleH + (bodyH > 0 ? gapTitleBody + bodyH : 0);
+    if (startY + totalH <= input.maxBottomY) {
+      const barY = startY;
+      const titleY = startY + barH + gapAfterBar;
+      const bodyY = titleY + titleH + gapTitleBody;
+      return {
+        barY: Number(barY.toFixed(1)),
+        titleY: Number(titleY.toFixed(1)),
+        bodyY: Number(bodyY.toFixed(1)),
+        titleFontSize: Math.round(titleFontSize),
+        bodyFontSize: Math.round(bodyFontSize),
+        bottomY: Number((startY + totalH).toFixed(1)),
+      };
+    }
+
+    // Primeiro sobe levemente startY até minStartY; depois reduz fontes proporcionalmente
+    if (startY > input.minStartY) {
+      startY = Math.max(input.minStartY, startY - 4);
+    } else {
+      titleFontSize = Math.max(17, titleFontSize * 0.91);
+      bodyFontSize = Math.max(12, bodyFontSize * 0.92);
+    }
+  }
+
+  const titleH = estimateTextHeightPct({
+    text: input.title,
+    fontSize: titleFontSize,
+    lineHeight: input.titleLineHeight,
+    widthPct: input.widthPct,
+    fontWeight: 800,
+  });
+  const barY = startY;
+  const titleY = startY + barH + gapAfterBar;
+  const bodyY = Math.min(input.maxBottomY - 12, titleY + titleH + 2.2);
+
+  return {
+    barY: Number(barY.toFixed(1)),
+    titleY: Number(titleY.toFixed(1)),
+    bodyY: Number(bodyY.toFixed(1)),
+    titleFontSize: Math.round(titleFontSize),
+    bodyFontSize: Math.round(bodyFontSize),
+    bottomY: input.maxBottomY,
+  };
+}
+
+function buildNicheVectorComposition(input: {
   slideIndex: number;
-  totalSlides: number;
   layout: string;
   hasImage: boolean;
   primary: string;
   accent: string;
   isDarkBg: boolean;
-  theme: VisualThemeId;
+  barY: number;
+  align: "left" | "center";
+  niche: NicheArtDirection;
 }): EditableVectorShape[] {
-  const { slideIndex, layout, hasImage, primary, accent, isDarkBg, theme } = input;
+  const { slideIndex, layout, hasImage, primary, accent, isDarkBg, barY, align, niche } = input;
   const shapes: EditableVectorShape[] = [];
   const subtleColor = isDarkBg ? "#FFFFFF" : primary;
+  const barX = align === "center" ? 42 : 8;
 
   if (hasImage) {
-    // Sobre imagem IA: moldura editorial discreta + barra de sinal para ancora visual
+    // Sobre imagem IA: barra de sinal alinhada ao solver + moldura editorial limpa na capa
     shapes.push({
       id: `vec_${slideIndex}_bar`,
       kind: "accent_bar",
-      x: 8,
-      y: 44,
-      width: 14,
-      height: 1.2,
+      x: barX,
+      y: barY,
+      width: 16,
+      height: 0.9,
       color: accent,
       opacity: 95,
     });
@@ -71,51 +223,50 @@ function buildVectorComposition(input: {
       shapes.push({
         id: `vec_${slideIndex}_frame`,
         kind: "editorial_frame",
-        x: 4,
-        y: 4,
-        width: 92,
-        height: 92,
+        x: 3.5,
+        y: 3.5,
+        width: 93,
+        height: 93,
         color: "#FFFFFF",
-        opacity: 22,
+        opacity: 18,
       });
     }
     return shapes;
   }
 
-  // Slides SEM imagem IA: composição editorial rica com vetores geométricos da identidade
+  // Slides editoriais sem foto IA: direção de arte guiada pelo nicho (sem sobrepor texto)
+  shapes.push({
+    id: `vec_${slideIndex}_bar`,
+    kind: "accent_bar",
+    x: barX,
+    y: barY,
+    width: align === "center" ? 16 : 15,
+    height: 1.0,
+    color: accent,
+    opacity: 96,
+  });
+
   if (slideIndex === 0 || layout === "cover") {
-    shapes.push(
-      {
-        id: `vec_${slideIndex}_orb`,
-        kind: "glow_orb",
-        x: 52,
-        y: -12,
-        width: 68,
-        height: 55,
-        color: accent,
-        opacity: 26,
-      },
-      {
-        id: `vec_${slideIndex}_grid`,
-        kind: "dot_grid",
-        x: 68,
-        y: 66,
-        width: 26,
-        height: 24,
-        color: subtleColor,
-        opacity: 22,
-      },
-      {
-        id: `vec_${slideIndex}_bar`,
-        kind: "accent_bar",
-        x: 8,
-        y: 22,
-        width: 18,
-        height: 1.4,
-        color: accent,
-        opacity: 100,
-      },
-    );
+    shapes.push({
+      id: `vec_${slideIndex}_primary`,
+      kind: niche.primaryVector === "accent_bar" ? "corner_arc" : niche.primaryVector,
+      x: niche.primaryVector === "editorial_frame" ? 3.5 : 58,
+      y: niche.primaryVector === "editorial_frame" ? 3.5 : -6,
+      width: niche.primaryVector === "editorial_frame" ? 93 : 48,
+      height: niche.primaryVector === "editorial_frame" ? 93 : 38,
+      color: niche.primaryVector === "editorial_frame" ? subtleColor : accent,
+      opacity: niche.primaryVector === "editorial_frame" ? 16 : 22,
+    });
+    shapes.push({
+      id: `vec_${slideIndex}_secondary`,
+      kind: niche.secondaryVector === "editorial_frame" ? "dot_grid" : niche.secondaryVector,
+      x: 70,
+      y: 74,
+      width: 24,
+      height: 20,
+      color: subtleColor,
+      opacity: 14,
+    });
     return shapes;
   }
 
@@ -125,31 +276,21 @@ function buildVectorComposition(input: {
         id: `vec_${slideIndex}_band`,
         kind: "diagonal_band",
         x: 0,
-        y: 72,
+        y: 80,
         width: 100,
-        height: 28,
+        height: 20,
         color: accent,
-        opacity: 18,
+        opacity: 16,
       },
       {
-        id: `vec_${slideIndex}_arc`,
-        kind: "corner_arc",
-        x: 64,
-        y: -8,
-        width: 44,
-        height: 36,
-        color: accent,
-        opacity: 28,
-      },
-      {
-        id: `vec_${slideIndex}_bar`,
-        kind: "accent_bar",
-        x: 8,
-        y: 22,
-        width: 16,
-        height: 1.4,
-        color: accent,
-        opacity: 100,
+        id: `vec_${slideIndex}_frame`,
+        kind: "editorial_frame",
+        x: 3.5,
+        y: 3.5,
+        width: 93,
+        height: 93,
+        color: subtleColor,
+        opacity: 15,
       },
     );
     return shapes;
@@ -161,58 +302,48 @@ function buildVectorComposition(input: {
         id: `vec_${slideIndex}_quote`,
         kind: "quote_mark",
         x: 7,
-        y: 13,
-        width: 16,
-        height: 12,
+        y: Math.max(15, barY - 7),
+        width: 12,
+        height: 8,
         color: accent,
-        opacity: 35,
+        opacity: 28,
       },
       {
         id: `vec_${slideIndex}_frame`,
         kind: "editorial_frame",
-        x: 5,
-        y: 5,
-        width: 90,
-        height: 90,
+        x: 4,
+        y: 4,
+        width: 92,
+        height: 92,
         color: subtleColor,
-        opacity: 14,
+        opacity: 12,
       },
     );
     return shapes;
   }
 
-  // Slides intermediários (point / data): varia composição conforme tema e paridade
-  if (theme === "magazine_split" || slideIndex % 2 === 1) {
+  // Alterna composição editorial em slides internos conforme o nicho
+  if (slideIndex % 2 === 1) {
     shapes.push(
       {
-        id: `vec_${slideIndex}_side`,
+        id: `vec_${slideIndex}_rail`,
         kind: "accent_bar",
         x: 0,
         y: 0,
-        width: 3.5,
+        width: 2.2,
         height: 100,
         color: accent,
-        opacity: 92,
+        opacity: 85,
       },
       {
-        id: `vec_${slideIndex}_grid`,
-        kind: "dot_grid",
+        id: `vec_${slideIndex}_decor`,
+        kind: niche.secondaryVector === "editorial_frame" ? "corner_arc" : niche.secondaryVector,
         x: 72,
-        y: 8,
-        width: 22,
-        height: 18,
-        color: subtleColor,
-        opacity: 16,
-      },
-      {
-        id: `vec_${slideIndex}_arc`,
-        kind: "corner_arc",
-        x: 68,
-        y: 74,
-        width: 40,
-        height: 32,
+        y: 76,
+        width: 30,
+        height: 24,
         color: accent,
-        opacity: 16,
+        opacity: 14,
       },
     );
   } else {
@@ -220,32 +351,22 @@ function buildVectorComposition(input: {
       {
         id: `vec_${slideIndex}_frame`,
         kind: "editorial_frame",
-        x: 5,
-        y: 5,
-        width: 90,
-        height: 90,
+        x: 4,
+        y: 4,
+        width: 92,
+        height: 92,
         color: subtleColor,
-        opacity: 14,
-      },
-      {
-        id: `vec_${slideIndex}_bar`,
-        kind: "accent_bar",
-        x: 8,
-        y: 23,
-        width: 14,
-        height: 1.2,
-        color: accent,
-        opacity: 100,
+        opacity: 12,
       },
       {
         id: `vec_${slideIndex}_orb`,
         kind: "glow_orb",
         x: 62,
-        y: 65,
-        width: 48,
-        height: 40,
+        y: 68,
+        width: 44,
+        height: 36,
         color: accent,
-        opacity: 15,
+        opacity: 14,
       },
     );
   }
@@ -261,6 +382,8 @@ export function composeEditorialSlidesWithDesignAgent(input: {
   brandPrimary?: string;
   brandAccent?: string;
   visualTheme?: VisualThemeId;
+  /** Contexto adicional de nicho/público/serviço para direção de arte sob medida. */
+  brandNicheContext?: string;
 }): EditableSlide[] {
   const { draft, rawBgUrls } = input;
   const saved = (draft as unknown as { _editorSlides?: EditableSlide[] })._editorSlides;
@@ -269,102 +392,161 @@ export function composeEditorialSlidesWithDesignAgent(input: {
     return saved.map((s, idx) => ({
       ...s,
       vectors: Array.isArray(s.vectors) ? s.vectors : [],
-      // Renova URLs assinadas temporárias do Storage para nunca expirarem após salvar
       image: s.image
         ? { ...s.image, url: rawBgUrls[idx] || s.image.url }
         : null,
       logo: s.logo
-        ? { ...s.logo, url: freshLogoUrl || s.logo.url }
+        ? {
+            ...s.logo,
+            url: freshLogoUrl || s.logo.url,
+            // Garante que logos antigas salvas também fiquem dentro dos limites seguros
+            x: Math.max(2, Math.min(96 - s.logo.width, s.logo.x)),
+            y: Math.max(2, Math.min(87, s.logo.y)),
+          }
         : null,
     }));
   }
 
-  const primary = input.brandPrimary || "#181331";
-  const accent = input.brandAccent || "#FD3E01";
-  const theme: VisualThemeId = input.visualTheme ?? "editorial_classic";
   const brandLabel = (input.brandName || "").trim();
   const logoUrl = input.brandLogoUrl?.trim() || null;
+  const theme: VisualThemeId = input.visualTheme ?? "editorial_classic";
+
+  // Agrega texto da marca + nicho + conteúdo gerado para detectar o perfil de direção de arte
+  const draftSample =
+    draft.kind === "typo_carousel" || draft.kind === "hybrid_carousel"
+      ? (draft as CarouselPayload).slides.map((s) => `${s.title} ${s.body}`).join(" ")
+      : draft.kind === "single_creative"
+        ? `${(draft as SingleCreativePayload).headline} ${(draft as SingleCreativePayload).subheadline}`
+        : "";
+
+  const niche = resolveNicheArtDirection(
+    `${brandLabel} ${input.brandNicheContext ?? ""} ${draftSample}`,
+  );
+  const { primary, accent, lightSurface } = resolveEditorialPalette({
+    brandPrimary: input.brandPrimary,
+    brandAccent: input.brandAccent,
+    niche,
+  });
 
   if (draft.kind === "typo_carousel" || draft.kind === "hybrid_carousel") {
     const carousel = draft as CarouselPayload;
     const total = carousel.slides.length;
+
     return carousel.slides.map((slide, idx) => {
       const cleanImgUrl =
         slide.image_url && slide.image_url.startsWith("data:image/")
           ? slide.image_url
           : rawBgUrls[idx] ?? null;
 
+      const isCover = idx === 0 || slide.layout === "cover";
+      const isCta = slide.layout === "cta" || idx === total - 1;
+      const isQuote = slide.layout === "quote";
+
       const isDarkSlide =
         Boolean(cleanImgUrl) ||
-        idx === 0 ||
-        slide.layout === "cta" ||
+        isCover ||
+        isCta ||
         theme === "dark_impact" ||
         (idx % 3 === 2 && theme === "editorial_classic");
 
-      const bg = isDarkSlide ? primary : "#F8F8FA";
+      const bg = isDarkSlide ? primary : lightSurface;
       const fg = isDarkSlide || isDarkHex(bg) ? "#FFFFFF" : "#181331";
-      const subFg = isDarkSlide || isDarkHex(bg) ? "#E5E2F2" : "#3B3752";
+      const subFg = isDarkSlide || isDarkHex(bg) ? "#E8E5F2" : "#3E3A54";
       const slideNum = String(idx + 1).padStart(2, "0");
 
-      const vectors = buildVectorComposition({
+      const align: "left" | "center" =
+        isCover && niche.coverAlign === "center"
+          ? "center"
+          : isQuote && !cleanImgUrl
+            ? "center"
+            : "left";
+
+      // Solver vertical anti-sobreposição: reserva topo (logo + tag em 4.5%..15.5%)
+      const flow = solveVerticalFlow({
+        title: slide.title,
+        body: slide.body,
+        startY: cleanImgUrl ? 44 : isCover ? 25 : 22,
+        minStartY: cleanImgUrl ? 34 : 18,
+        maxBottomY: 89,
+        widthPct: 84,
+        initialTitleSize: isCover ? 27 : isQuote ? 24 : 23,
+        initialBodySize: isCover ? 14.5 : 14,
+        titleLineHeight: 1.18,
+        bodyLineHeight: 1.44,
+        hasAccentBar: true,
+      });
+
+      const vectors = buildNicheVectorComposition({
         slideIndex: idx,
-        totalSlides: total,
         layout: slide.layout,
         hasImage: Boolean(cleanImgUrl),
         primary,
         accent,
         isDarkBg: isDarkSlide,
-        theme,
+        barY: flow.barY,
+        align,
+        niche,
       });
 
-      const blocks = [
+      const titleFont = isQuote ? niche.quoteFont : niche.titleFont;
+
+      // Posicionamento seguro de Logo e Tag no topo (lados opostos, nunca colidem)
+      const logoOnLeft = isCover;
+      const tagX = logoUrl && logoOnLeft ? 64 : 8;
+      const tagAlign: "left" | "right" = logoUrl && logoOnLeft ? "right" : "left";
+
+      const blocks: EditableTextBlock[] = [
         createDefaultTextBlock({
           id: `s${idx}_tag`,
-          text:
-            idx === 0
-              ? logoUrl
-                ? "01"
-                : brandLabel
-                  ? brandLabel.toUpperCase()
-                  : "DESTAQUE"
-              : `${slideNum} / ${String(total).padStart(2, "0")}`,
-          x: 8,
-          y: cleanImgUrl ? 37 : 12,
-          width: 60,
-          fontFamily: "mono",
-          fontSize: 13,
+          text: isCover
+            ? logoUrl
+              ? `01 / ${String(total).padStart(2, "0")}`
+              : brandLabel
+                ? brandLabel.toUpperCase()
+                : "DESTAQUE"
+            : `${slideNum} / ${String(total).padStart(2, "0")}`,
+          x: tagX,
+          y: 6.5,
+          width: 28,
+          fontFamily: niche.tagFont,
+          fontSize: 10.5,
           fontWeight: 700,
+          align: tagAlign,
           color: cleanImgUrl ? "#FFFFFF" : accent,
-          letterSpacing: 1.5,
-          shadowIntensity: cleanImgUrl ? 55 : 0,
+          letterSpacing: 1.2,
+          shadowIntensity: cleanImgUrl ? 50 : 0,
         }),
         createDefaultTextBlock({
           id: `s${idx}_title`,
           text: slide.title,
           x: 8,
-          y: cleanImgUrl ? 48 : 27,
+          y: flow.titleY,
           width: 84,
-          fontSize: idx === 0 ? 33 : 27,
-          fontWeight: 800,
+          fontFamily: titleFont,
+          fontSize: flow.titleFontSize,
+          fontWeight: titleFont === "serif" ? 700 : 800,
+          align,
           lineHeight: 1.18,
           color: cleanImgUrl ? "#FFFFFF" : fg,
           highlightColor: accent,
-          shadowIntensity: cleanImgUrl ? 70 : isDarkSlide ? 30 : 0,
-          shadowY: 3,
-          shadowBlur: cleanImgUrl ? 14 : 6,
+          shadowIntensity: cleanImgUrl ? 68 : isDarkSlide ? 24 : 0,
+          shadowY: 2,
+          shadowBlur: cleanImgUrl ? 12 : 5,
         }),
         createDefaultTextBlock({
           id: `s${idx}_body`,
           text: slide.body,
           x: 8,
-          y: cleanImgUrl ? 70 : 54,
+          y: flow.bodyY,
           width: 84,
-          fontSize: 18,
+          fontFamily: niche.bodyFont,
+          fontSize: flow.bodyFontSize,
           fontWeight: 400,
-          lineHeight: 1.42,
+          align,
+          lineHeight: 1.44,
           color: cleanImgUrl ? "#F6F5FB" : subFg,
           highlightColor: accent,
-          shadowIntensity: cleanImgUrl ? 55 : 0,
+          shadowIntensity: cleanImgUrl ? 50 : 0,
         }),
       ];
 
@@ -374,10 +556,10 @@ export function composeEditorialSlidesWithDesignAgent(input: {
             id: `s${idx}_brand`,
             text: brandLabel,
             x: 8,
-            y: 89,
-            width: 50,
-            fontFamily: "mono",
-            fontSize: 11,
+            y: 91.5,
+            width: 60,
+            fontFamily: niche.tagFont,
+            fontSize: 9.5,
             fontWeight: 600,
             color: cleanImgUrl || isDarkSlide ? "#C8C4DA" : "#6E6A85",
             opacity: 80,
@@ -389,6 +571,74 @@ export function composeEditorialSlidesWithDesignAgent(input: {
       return {
         id: `slide_${idx + 1}`,
         backgroundColor: bg,
+        overlayOpacity: cleanImgUrl ? 48 : 0,
+        image: cleanImgUrl
+          ? {
+              url: cleanImgUrl,
+              x: 0,
+              y: 0,
+              scale: 100,
+              opacity: 100,
+              borderWidth: 0,
+              borderColor: "#FFFFFF",
+              borderRadius: 0,
+              shadowIntensity: 0,
+              shadowBlur: 0,
+            }
+          : null,
+        logo: logoUrl
+          ? {
+              url: logoUrl,
+              // Sempre no topo com margem segura (x: 8 na capa, x: 70 nos internos; y: 4.5)
+              // Nunca vaza pela borda inferior nem colide com o corpo do texto!
+              x: logoOnLeft ? 8 : 70,
+              y: 4.5,
+              width: 22,
+              opacity: 96,
+            }
+          : null,
+        vectors,
+        blocks,
+      };
+    });
+  }
+
+  if (draft.kind === "single_creative") {
+    const sc = draft as SingleCreativePayload;
+    const cleanImgUrl = rawBgUrls[0] ?? null;
+
+    const flow = solveVerticalFlow({
+      title: sc.headline,
+      body: sc.subheadline,
+      startY: cleanImgUrl ? 34 : 24,
+      minStartY: 20,
+      maxBottomY: 75,
+      widthPct: 84,
+      initialTitleSize: 28,
+      initialBodySize: 15,
+      titleLineHeight: 1.15,
+      bodyLineHeight: 1.38,
+      hasAccentBar: true,
+    });
+
+    const vectors = buildNicheVectorComposition({
+      slideIndex: 0,
+      layout: "cover",
+      hasImage: Boolean(cleanImgUrl),
+      primary,
+      accent,
+      isDarkBg: true,
+      barY: flow.barY,
+      align: niche.coverAlign,
+      niche,
+    });
+
+    const ctaY = Math.min(82, Math.max(flow.bottomY + 4, 74));
+
+    return [
+      {
+        id: "slide_1",
+        backgroundColor: primary,
         overlayOpacity: cleanImgUrl ? 46 : 0,
         image: cleanImgUrl
           ? {
@@ -407,58 +657,10 @@ export function composeEditorialSlidesWithDesignAgent(input: {
         logo: logoUrl
           ? {
               url: logoUrl,
-              x: idx === 0 ? 8 : 68,
-              y: idx === 0 ? 6 : 86,
-              width: idx === 0 ? 26 : 22,
-              opacity: 95,
-            }
-          : null,
-        vectors,
-        blocks,
-      };
-    });
-  }
-
-  if (draft.kind === "single_creative") {
-    const sc = draft as SingleCreativePayload;
-    const cleanImgUrl = rawBgUrls[0] ?? null;
-    const vectors = buildVectorComposition({
-      slideIndex: 0,
-      totalSlides: 1,
-      layout: "cover",
-      hasImage: Boolean(cleanImgUrl),
-      primary,
-      accent,
-      isDarkBg: true,
-      theme,
-    });
-
-    return [
-      {
-        id: "slide_1",
-        backgroundColor: primary,
-        overlayOpacity: cleanImgUrl ? 44 : 0,
-        image: cleanImgUrl
-          ? {
-              url: cleanImgUrl,
-              x: 0,
-              y: 0,
-              scale: 100,
-              opacity: 100,
-              borderWidth: 0,
-              borderColor: "#FFFFFF",
-              borderRadius: 0,
-              shadowIntensity: 0,
-              shadowBlur: 0,
-            }
-          : null,
-        logo: logoUrl
-          ? {
-              url: logoUrl,
               x: 8,
-              y: 6,
-              width: 26,
-              opacity: 95,
+              y: 4.5,
+              width: 22,
+              opacity: 96,
             }
           : null,
         vectors,
@@ -467,43 +669,48 @@ export function composeEditorialSlidesWithDesignAgent(input: {
             id: "sc_head",
             text: sc.headline,
             x: 8,
-            y: 25,
+            y: flow.titleY,
             width: 84,
-            fontSize: 34,
-            fontWeight: 800,
+            fontFamily: niche.titleFont,
+            fontSize: flow.titleFontSize,
+            fontWeight: niche.titleFont === "serif" ? 700 : 800,
+            align: niche.coverAlign,
             lineHeight: 1.15,
             color: "#FFFFFF",
             highlightColor: accent,
             shadowIntensity: 65,
-            shadowY: 3,
-            shadowBlur: 12,
+            shadowY: 2,
+            shadowBlur: 10,
           }),
           createDefaultTextBlock({
             id: "sc_sub",
             text: sc.subheadline,
             x: 8,
-            y: 51,
+            y: flow.bodyY,
             width: 84,
-            fontSize: 19,
+            fontFamily: niche.bodyFont,
+            fontSize: flow.bodyFontSize,
             fontWeight: 500,
+            align: niche.coverAlign,
             lineHeight: 1.38,
             color: "#F6F5FB",
             highlightColor: accent,
-            shadowIntensity: 50,
+            shadowIntensity: 48,
           }),
           createDefaultTextBlock({
             id: "sc_cta",
             text: sc.cta,
-            x: 8,
-            y: 76,
+            x: niche.coverAlign === "center" ? 21 : 8,
+            y: ctaY,
             width: 58,
-            fontSize: 16,
+            fontFamily: niche.bodyFont,
+            fontSize: 13.5,
             fontWeight: 700,
             align: "center",
             color: "#FFFFFF",
             backgroundColor: accent,
             borderRadius: 10,
-            shadowIntensity: 30,
+            shadowIntensity: 28,
           }),
         ],
       },

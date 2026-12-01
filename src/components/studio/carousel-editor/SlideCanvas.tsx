@@ -1,7 +1,8 @@
 "use client";
 
-import { useRef } from "react";
+import { useEffect, useRef, useState } from "react";
 import {
+  CANVAS_REF_WIDTH,
   fontCss,
   type EditableLogoLayer,
   type EditableSlide,
@@ -113,6 +114,23 @@ export function SlideCanvas({
   onUpdateVector: (id: string, patch: Partial<EditableVectorShape>) => void;
 }) {
   const containerRef = useRef<HTMLDivElement | null>(null);
+  const [canvasWidth, setCanvasWidth] = useState<number>(CANVAS_REF_WIDTH);
+
+  useEffect(() => {
+    const el = containerRef.current;
+    if (!el) return;
+    const update = () => {
+      const w = el.getBoundingClientRect().width;
+      if (w > 40) setCanvasWidth(w);
+    };
+    update();
+    if (typeof ResizeObserver === "undefined") return;
+    const ro = new ResizeObserver(update);
+    ro.observe(el);
+    return () => ro.disconnect();
+  }, []);
+
+  const scale = canvasWidth / CANVAS_REF_WIDTH;
 
   function startDragLogo(e: React.PointerEvent) {
     if (!slide.logo) return;
@@ -124,13 +142,14 @@ export function SlideCanvas({
     const startY = e.clientY;
     const origX = slide.logo.x;
     const origY = slide.logo.y;
+    const maxX = Math.max(0, 98 - slide.logo.width);
 
     const onMove = (ev: PointerEvent) => {
       const dx = ((ev.clientX - startX) / rect.width) * 100;
       const dy = ((ev.clientY - startY) / rect.height) * 100;
       onUpdateLogo({
-        x: Math.round(Math.max(0, Math.min(90, origX + dx))),
-        y: Math.round(Math.max(0, Math.min(92, origY + dy))),
+        x: Math.round(Math.max(2, Math.min(maxX, origX + dx))),
+        y: Math.round(Math.max(2, Math.min(87, origY + dy))),
       });
     };
     const onUp = () => {
@@ -232,11 +251,11 @@ export function SlideCanvas({
         }`}
         style={{ backgroundColor: slide.backgroundColor }}
       >
-        {/* Camada de imagem */}
+        {/* Camada de imagem (z-0 — sempre atrás de vetores e textos) */}
         {slide.image?.url ? (
           <div
             onPointerDown={startDragImage}
-            className={`absolute inset-0 cursor-move ${
+            className={`absolute inset-0 z-0 cursor-move ${
               selection.type === "image" ? "ring-2 ring-inset ring-brand-signal" : ""
             }`}
           >
@@ -263,15 +282,15 @@ export function SlideCanvas({
           </div>
         ) : null}
 
-        {/* Overlay */}
+        {/* Overlay (z-10) */}
         {slide.overlayOpacity > 0 ? (
           <div
-            className="pointer-events-none absolute inset-0"
+            className="pointer-events-none absolute inset-0 z-10"
             style={{ backgroundColor: `rgba(15, 11, 34, ${slide.overlayOpacity / 100})` }}
           />
         ) : null}
 
-        {/* Camadas vetoriais SVG (Agente de Design) — clicáveis, arrastáveis e deletáveis */}
+        {/* Camadas vetoriais SVG (z-20 — sempre atrás do texto) */}
         {(slide.vectors ?? []).map((shape) => {
           const isSelected = selection.type === "vector" && selection.id === shape.id;
           return (
@@ -282,7 +301,7 @@ export function SlideCanvas({
                 e.stopPropagation();
                 onSelect({ type: "vector", id: shape.id });
               }}
-              className={`absolute cursor-move ${
+              className={`absolute z-20 cursor-move ${
                 isSelected ? "ring-2 ring-brand-signal" : "hover:ring-1 hover:ring-brand-signal/50"
               }`}
               style={{
@@ -298,7 +317,7 @@ export function SlideCanvas({
           );
         })}
 
-        {/* Logomarca real da marca (camada arrastável e editável) */}
+        {/* Logomarca real da marca (z-30 — enquadrada com segurança, sempre atrás do texto) */}
         {slide.logo?.url ? (
           <div
             onPointerDown={startDragLogo}
@@ -306,13 +325,14 @@ export function SlideCanvas({
               e.stopPropagation();
               onSelect({ type: "logo" });
             }}
-            className={`absolute cursor-move ${
+            className={`absolute z-30 flex cursor-move items-center ${
               selection.type === "logo" ? "ring-2 ring-brand-signal" : "hover:ring-1 hover:ring-white/60"
             }`}
             style={{
-              left: `${slide.logo.x}%`,
-              top: `${slide.logo.y}%`,
+              left: `${Math.max(2, Math.min(96 - slide.logo.width, slide.logo.x))}%`,
+              top: `${Math.max(2, Math.min(87, slide.logo.y))}%`,
               width: `${slide.logo.width}%`,
+              height: "10.5%",
               opacity: slide.logo.opacity / 100,
             }}
           >
@@ -321,14 +341,15 @@ export function SlideCanvas({
               src={slide.logo.url}
               alt="Logomarca da marca"
               draggable={false}
-              className="h-auto w-full object-contain object-left drop-shadow"
+              className="max-h-full max-w-full object-contain object-left drop-shadow"
             />
           </div>
         ) : null}
 
-        {/* Blocos de texto arrastáveis */}
+        {/* Blocos de texto arrastáveis (z-40 — sempre acima de imagens, vetores e logo) */}
         {slide.blocks.map((block) => {
           const selected = selection.type === "text" && selection.id === block.id;
+          const hasBox = Boolean(block.backgroundColor) || block.borderWidth > 0;
           return (
             <div
               key={block.id}
@@ -337,7 +358,7 @@ export function SlideCanvas({
                 e.stopPropagation();
                 onSelect({ type: "text", id: block.id });
               }}
-              className={`absolute cursor-move whitespace-pre-wrap break-words transition-shadow ${
+              className={`absolute z-40 cursor-move whitespace-pre-wrap break-words transition-shadow ${
                 selected ? "ring-2 ring-brand-signal ring-offset-1 ring-offset-transparent" : "hover:ring-1 hover:ring-white/60"
               }`}
               style={{
@@ -346,23 +367,25 @@ export function SlideCanvas({
                 width: `${block.width}%`,
                 minHeight: block.height > 0 ? `${block.height}%` : undefined,
                 fontFamily: fontCss(block.fontFamily),
-                fontSize: `${Math.round(block.fontSize * 0.8)}px`,
+                fontSize: `${(block.fontSize * scale).toFixed(2)}px`,
                 fontWeight: block.fontWeight,
                 textAlign: block.align,
                 color: block.color,
                 opacity: block.opacity / 100,
                 lineHeight: block.lineHeight,
-                letterSpacing: `${block.letterSpacing}px`,
+                letterSpacing: `${(block.letterSpacing * scale).toFixed(2)}px`,
                 backgroundColor: block.backgroundColor || "transparent",
-                padding: block.backgroundColor || block.borderWidth > 0 ? "8px 12px" : "2px 4px",
-                borderRadius: `${block.borderRadius}px`,
+                padding: hasBox
+                  ? `${(8 * scale).toFixed(1)}px ${(12 * scale).toFixed(1)}px`
+                  : `${(2 * scale).toFixed(1)}px ${(4 * scale).toFixed(1)}px`,
+                borderRadius: `${(block.borderRadius * scale).toFixed(1)}px`,
                 border:
                   block.borderWidth > 0
-                    ? `${block.borderWidth}px solid ${block.borderColor}`
+                    ? `${Math.max(1, block.borderWidth * scale).toFixed(1)}px solid ${block.borderColor}`
                     : undefined,
                 textShadow:
                   block.shadowIntensity > 0
-                    ? `${block.shadowX}px ${block.shadowY}px ${block.shadowBlur}px rgba(0,0,0,${block.shadowIntensity / 100})`
+                    ? `${(block.shadowX * scale).toFixed(1)}px ${(block.shadowY * scale).toFixed(1)}px ${(block.shadowBlur * scale).toFixed(1)}px rgba(0,0,0,${block.shadowIntensity / 100})`
                     : undefined,
               }}
             >

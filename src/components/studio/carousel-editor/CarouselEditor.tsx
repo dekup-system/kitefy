@@ -32,6 +32,7 @@ export function CarouselEditor({
   brandPrimary,
   brandAccent,
   visualTheme,
+  brandNicheContext,
 }: {
   assetId: string | null;
   threadId: string;
@@ -42,6 +43,7 @@ export function CarouselEditor({
   brandPrimary?: string;
   brandAccent?: string;
   visualTheme?: VisualThemeId;
+  brandNicheContext?: string;
 }) {
   const router = useRouter();
   const [slides, setSlides] = useState<EditableSlide[]>(() =>
@@ -53,6 +55,7 @@ export function CarouselEditor({
       brandPrimary,
       brandAccent,
       visualTheme,
+      brandNicheContext,
     }),
   );
   const [activeIndex, setActiveIndex] = useState(0);

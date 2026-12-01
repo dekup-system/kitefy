@@ -137,27 +137,21 @@ export async function recordQuickFeedbackAction(
     return { error: "Não foi possível identificar o anúncio para salvar o feedback." };
   }
 
+  // Avaliações rápidas (Bombou / Foi bem / Fraco) alimentam apenas o aprendizado
+  // qualitativo do agente (`distillFor` / `bandit_arm_stats`), SEM inventar
+  // impressões, visualizações ou salvamentos artificiais na telemetria real.
   const metricsByRating = {
     great: {
-      impressions: 1000,
-      views3s: 480,
-      saves: 42,
       hookRate: 0.48,
       notice:
         "Feedback 'Bombou' salvo! Este gancho e ângulo foram promovidos na memória do agente para guiar os próximos anúncios.",
     },
     average: {
-      impressions: 1000,
-      views3s: 320,
-      saves: 14,
       hookRate: 0.32,
       notice:
         "Feedback 'Foi bem' salvo! O agente registrou o resultado e continuará testando variações ainda mais fortes.",
     },
     weak: {
-      impressions: 1000,
-      views3s: 150,
-      saves: 2,
       hookRate: 0.15,
       notice:
         "Feedback 'Fraco' salvo! O agente reduziu a prioridade deste ângulo e evitará repetir esse padrão nas próximas criações.",
@@ -171,9 +165,9 @@ export async function recordQuickFeedbackAction(
     brand_id: parsed.data.brandId,
     asset_id: parsed.data.assetId,
     channel_label: `feedback_${parsed.data.rating}`,
-    impressions: metrics.impressions,
-    views_3s: metrics.views3s,
-    saves_or_clicks: metrics.saves,
+    impressions: 0,
+    views_3s: 0,
+    saves_or_clicks: 0,
     ai_citations_count: 0,
     source_mode: "manual",
   });

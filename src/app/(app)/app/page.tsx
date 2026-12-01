@@ -102,6 +102,7 @@ export default async function DashboardPage({
       .from("performance_telemetry")
       .select("hook_rate, impressions, ai_citations_count")
       .eq("tenant_id", session.tenantId)
+      .not("channel_label", "like", "feedback_%")
       .limit(500),
   ]);
 

@@ -2,6 +2,14 @@ import type { CarouselPayload, ContentPayload, SingleCreativePayload } from "@/t
 
 export type EditorFontFamily = "sans" | "serif" | "display" | "handwriting" | "mono";
 
+/**
+ * Largura de referência canônica do editor visual (px).
+ * Tanto a prévia (ResizeObserver: `canvasWidth / CANVAS_REF_WIDTH`) quanto a
+ * exportação PNG (`1080 / CANVAS_REF_WIDTH`) escalam a partir desta mesma base,
+ * garantindo fidelidade 1:1 no celular, no desktop e no arquivo PNG final.
+ */
+export const CANVAS_REF_WIDTH = 390;
+
 export const FONT_OPTIONS: { value: EditorFontFamily; label: string; css: string }[] = [
   { value: "sans", label: "Sans Editorial", css: "var(--font-geist-sans), Inter, system-ui, sans-serif" },
   { value: "serif", label: "Serif Clássica", css: "Georgia, 'Times New Roman', serif" },
@@ -12,6 +20,22 @@ export const FONT_OPTIONS: { value: EditorFontFamily; label: string; css: string
 
 export function fontCss(family: EditorFontFamily): string {
   return FONT_OPTIONS.find((f) => f.value === family)?.css ?? FONT_OPTIONS[0]!.css;
+}
+
+/**
+ * Resolve `var(--font-...)` para o nome real da fonte carregada no navegador,
+ * pois `CanvasRenderingContext2D.font` não interpreta CSS Custom Properties.
+ */
+export function resolveCanvasFontCss(family: EditorFontFamily): string {
+  const raw = fontCss(family);
+  if (typeof window === "undefined") {
+    return raw.replace(/var\([^)]+\)\s*,?\s*/g, "");
+  }
+  const styles = window.getComputedStyle(document.body);
+  return raw.replace(/var\((--[^)]+)\)/g, (_match, varName: string) => {
+    const resolved = styles.getPropertyValue(varName).trim();
+    return resolved || "Inter";
+  });
 }
 
 export interface EditableTextBlock {

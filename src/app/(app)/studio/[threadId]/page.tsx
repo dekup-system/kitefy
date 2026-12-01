@@ -180,18 +180,27 @@ export default async function StudioPage({
     persistedHooks = (hooksQuery.data ?? []) as HookVariantRow[];
   }
 
-  const brandQuery = await supabase
+  const brandBaseQuery = supabase
     .from("brand_profiles")
-    .select("id, brand_name, visual_tokens, tone_of_voice")
-    .eq("tenant_id", session.tenantId)
-    .order("created_at", { ascending: true })
-    .limit(1)
-    .maybeSingle<{
-      id: string;
-      brand_name: string;
-      visual_tokens: { primary?: string; accent?: string; logo_path?: string } | null;
-      tone_of_voice: { visual_style_preference?: string } | null;
-    }>();
+    .select("id, brand_name, icp_description, visual_tokens, tone_of_voice, entity_facts")
+    .eq("tenant_id", session.tenantId);
+
+  const brandQuery = await (asset?.brand_id
+    ? brandBaseQuery.eq("id", asset.brand_id)
+    : brandBaseQuery.order("created_at", { ascending: true }).limit(1)
+  ).maybeSingle<{
+    id: string;
+    brand_name: string;
+    icp_description: string | null;
+    visual_tokens: { primary?: string; accent?: string; logo_path?: string } | null;
+    tone_of_voice: {
+      visual_style_preference?: string;
+      niche?: string;
+      style?: string;
+      audience?: string;
+    } | null;
+    entity_facts: { claim?: string }[] | null;
+  }>();
 
   const brandName = brandQuery.data?.brand_name ?? "Sua marca";
   const brandId = asset?.brand_id ?? brandQuery.data?.id ?? "";
@@ -199,6 +208,15 @@ export default async function StudioPage({
   const brandAccent = brandQuery.data?.visual_tokens?.accent ?? "#FD3E01";
   const brandLogoPath = brandQuery.data?.visual_tokens?.logo_path?.trim() || "";
   const brandVisualPref = brandQuery.data?.tone_of_voice?.visual_style_preference;
+  const brandNicheContext = [
+    brandQuery.data?.icp_description,
+    brandQuery.data?.tone_of_voice?.niche,
+    brandQuery.data?.tone_of_voice?.style,
+    brandQuery.data?.tone_of_voice?.audience,
+    ...(brandQuery.data?.entity_facts ?? []).map((f) => f.claim).slice(0, 4),
+  ]
+    .filter(Boolean)
+    .join(" ");
   const visualTheme =
     brandVisualPref === "editorial_classic" ||
     brandVisualPref === "magazine_split" ||
@@ -327,6 +345,7 @@ export default async function StudioPage({
           brandPrimary={brandPrimary}
           brandAccent={brandAccent}
           visualTheme={visualTheme}
+          brandNicheContext={brandNicheContext}
         />
       ) : null}
 
