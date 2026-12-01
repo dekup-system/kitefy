@@ -382,13 +382,13 @@ export default async function DashboardPage({
                             >
                               Abrir
                             </Link>
-                            <a
-                              href={`/api/assets/${row.id}/export?format=zip`}
-                              aria-label={`Baixar ZIP de ${row.title}`}
+                            <Link
+                              href={`/studio/${row.thread_id}`}
+                              aria-label={`Abrir e baixar ${row.title}`}
                               className="inline-flex items-center text-muted-foreground hover:text-foreground"
                             >
                               <Download className="size-3.5" aria-hidden="true" />
-                            </a>
+                            </Link>
                           </div>
                         </div>
                       </div>

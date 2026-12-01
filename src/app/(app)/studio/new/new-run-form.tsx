@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useTransition } from "react";
+import { useEffect, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import {
   ChevronDown,
@@ -9,7 +9,6 @@ import {
   Image as ImageIcon,
   Layers,
   LayoutTemplate,
-  Loader2,
   ShieldCheck,
   Sparkles,
 } from "lucide-react";
@@ -34,6 +33,14 @@ interface BrandOption {
 type PrimaryFormat = "post" | "carrossel" | "roteiro" | "artigo" | "pagina";
 type CarouselStyle = "typo" | "5_slides_2_ai" | "7_slides_3_ai" | "6_slides_storytelling_6_ai";
 type ScriptStyle = "standard" | "ai_video_3x10s_storytelling";
+
+const LOADING_PHRASES = [
+  "Dando linha na criatividade e esticando a estratégia...",
+  "Pegando corrente de ar para o seu conteúdo ganhar altitude...",
+  "Ajustando a rabiola do roteiro para ninguém soltar a sua marca...",
+  "Subindo o nível do seu orgânico sem turbulência...",
+  "Vento a favor: transformando dados frios em histórias que vendem...",
+] as const;
 
 const PRIMARY_FORMATS: { id: PrimaryFormat; label: string; icon: typeof FileText }[] = [
   { id: "post", label: "Post", icon: ImageIcon },
@@ -145,6 +152,22 @@ export function NewRunForm({
   const [showAdvanced, setShowAdvanced] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [pending, startTransition] = useTransition();
+  const [phraseIndex, setPhraseIndex] = useState(0);
+
+  useEffect(() => {
+    if (!pending) return;
+    const timer = window.setInterval(() => {
+      setPhraseIndex((prev) => {
+        if (LOADING_PHRASES.length <= 1) return 0;
+        let next = prev;
+        while (next === prev) {
+          next = Math.floor(Math.random() * LOADING_PHRASES.length);
+        }
+        return next;
+      });
+    }, 3400);
+    return () => window.clearInterval(timer);
+  }, [pending]);
 
   const currentBrand = brands.find((b) => b.id === brandId) ?? brands[0];
   const personas = currentBrand?.tone_of_voice?.audience_study?.personas ?? [];
@@ -179,6 +202,7 @@ export function NewRunForm({
 
   async function submit() {
     setError(null);
+    setPhraseIndex(Math.floor(Math.random() * LOADING_PHRASES.length));
     const personaContext =
       selectedPersona !== "all"
         ? ` (foco no público: ${selectedPersona})`
@@ -218,19 +242,34 @@ export function NewRunForm({
 
   return (
     <div className="relative space-y-8">
-      {/* Transição limpa durante a criação */}
+      {/* Transição elegante com vídeo Kitefy + frases deslizantes */}
       {pending ? (
         <div
           role="status"
           aria-live="polite"
-          className="fixed inset-0 z-50 flex flex-col items-center justify-center bg-background/85 backdrop-blur-sm"
+          className="fixed inset-0 z-50 flex flex-col items-center justify-center bg-background/90 px-5 backdrop-blur-md"
         >
-          <div className="flex flex-col items-center gap-3 rounded-2xl border border-border bg-card px-8 py-7 text-center shadow-lg">
-            <Loader2 className="size-7 animate-spin text-brand-signal" aria-hidden="true" />
-            <p className="text-base font-semibold text-foreground">Criando seu conteúdo...</p>
-            <p className="text-xs text-muted-foreground">
-              Aplicando o contexto de {currentBrand?.brand_name ?? "sua marca"}.
-            </p>
+          <div className="flex w-full max-w-md flex-col items-center gap-5 rounded-2xl border border-border bg-card px-6 py-7 text-center shadow-xl">
+            <div className="w-44 overflow-hidden rounded-2xl border border-border/80 bg-brand-navy shadow-sm sm:w-52">
+              <video
+                src="/media/kitefy-loading.mp4"
+                autoPlay
+                loop
+                muted
+                playsInline
+                preload="auto"
+                className="aspect-[380/400] w-full object-cover"
+              />
+            </div>
+
+            <div className="min-h-[3rem] w-full overflow-hidden">
+              <p
+                key={phraseIndex}
+                className="animate-in fade-in slide-in-from-bottom-2 duration-500 text-sm font-medium leading-relaxed text-foreground sm:text-base"
+              >
+                {LOADING_PHRASES[phraseIndex]}
+              </p>
+            </div>
           </div>
         </div>
       ) : null}

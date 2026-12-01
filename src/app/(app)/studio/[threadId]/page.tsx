@@ -7,7 +7,6 @@ import {
   CheckCircle2,
   Copy,
   Download,
-  ExternalLink,
   RefreshCw,
   ShieldCheck,
   Sparkles,
@@ -216,7 +215,18 @@ export default async function StudioPage({
   const compliance = run?.view.compliance ?? null;
   const visualPaths =
     run && run.view.visualPaths.length > 0 ? run.view.visualPaths : (asset?.visual_urls ?? []);
-  const signedUrls = await signVisualPaths(visualPaths).catch(() => []);
+  const rawBgPaths =
+    ((draft as unknown as { _rawBgPaths?: (string | null)[] } | null)?._rawBgPaths ?? []);
+  const validRawPaths = rawBgPaths.filter((p): p is string => typeof p === "string" && p.length > 0);
+  const [signedUrls, signedRawList] = await Promise.all([
+    signVisualPaths(visualPaths).catch(() => []),
+    validRawPaths.length > 0 ? signVisualPaths(validRawPaths).catch(() => []) : Promise.resolve([]),
+  ]);
+  const rawUrlByPath = new Map<string, string>();
+  validRawPaths.forEach((p, i) => {
+    if (signedRawList[i]) rawUrlByPath.set(p, signedRawList[i]!);
+  });
+  const rawBgUrls: (string | null)[] = rawBgPaths.map((p) => (p ? (rawUrlByPath.get(p) ?? null) : null));
   const awaiting = run?.status === "awaiting_approval" && !asset;
   const approved = Boolean(asset) || run?.status === "approved";
   const isExported = asset?.status === "exported";
@@ -274,11 +284,34 @@ export default async function StudioPage({
         actions={
           approved && asset ? (
             <div className="flex flex-wrap items-center gap-2">
-              <Button asChild size="sm">
-                <a href={`/api/assets/${asset.id}/export?format=zip`}>
-                  Exportar (.ZIP) <ExternalLink className="size-3.5" aria-hidden="true" />
-                </a>
-              </Button>
+              {draft &&
+              (draft.kind === "typo_carousel" ||
+                draft.kind === "hybrid_carousel" ||
+                draft.kind === "single_creative") ? (
+                <Button asChild size="sm">
+                  <a href="#editor-visual">
+                    <Download className="size-3.5" aria-hidden="true" />
+                    Editar e baixar PNG
+                  </a>
+                </Button>
+              ) : (
+                <Button asChild size="sm">
+                  <a
+                    href={`/api/assets/${asset.id}/export?format=${resolvedAssetType === "geo_article" ? "html" : "md"}`}
+                  >
+                    <Download className="size-3.5" aria-hidden="true" />
+                    {resolvedAssetType === "geo_article" ? "Baixar Artigo (.HTML)" : "Baixar arquivo (.MD)"}
+                  </a>
+                </Button>
+              )}
+              {jsonLdText ? (
+                <Button asChild variant="outline" size="sm">
+                  <a href={`/api/assets/${asset.id}/export?format=jsonld`}>
+                    <Download className="size-3.5" aria-hidden="true" />
+                    Baixar Schema (.JSON-LD)
+                  </a>
+                </Button>
+              ) : null}
               <Button asChild variant="outline" size="sm">
                 <Link
                   href={`/studio/new?brand=${encodeURIComponent(brandId)}&type=${encodeURIComponent(resolvedAssetType)}&objective=${encodeURIComponent(run?.view.objective ?? asset.title)}`}
@@ -317,7 +350,7 @@ export default async function StudioPage({
         }
       />
 
-      {/* Editor Visual inline para Carrosséis e Posts */}
+      {/* Editor Visual em camadas (imagem limpa + textos editáveis separados) */}
       {draft &&
       (draft.kind === "typo_carousel" ||
         draft.kind === "hybrid_carousel" ||
@@ -326,7 +359,7 @@ export default async function StudioPage({
           assetId={asset?.id ?? null}
           threadId={threadId}
           draft={draft}
-          signedUrls={signedUrls}
+          rawBgUrls={rawBgUrls}
           brandPrimary={brandPrimary}
           brandAccent={brandAccent}
         />
@@ -512,7 +545,7 @@ export default async function StudioPage({
           <CardHeader>
             <CardTitle>Passo final: escolha a abertura e salve na biblioteca</CardTitle>
             <CardDescription>
-              {credits} crédito{credits > 1 ? "s" : ""} já debitado{credits > 1 ? "s" : ""} na geração deste conteúdo. Escolha sua abertura favorita abaixo para salvar na biblioteca e liberar o download completo (.ZIP).
+              {credits} crédito{credits > 1 ? "s" : ""} já debitado{credits > 1 ? "s" : ""} na geração deste conteúdo. Escolha sua abertura favorita abaixo para salvar na biblioteca e liberar os downloads diretos.
             </CardDescription>
           </CardHeader>
           <CardContent>
@@ -547,7 +580,7 @@ export default async function StudioPage({
               <div className="flex flex-col gap-2 sm:flex-row">
                 <Button type="submit" name="approved" value="true" size="lg" className="flex-1">
                   <CheckCircle2 className="size-4" aria-hidden="true" />
-                  Salvar na biblioteca e liberar download (.ZIP)
+                  Salvar na biblioteca e liberar arquivos
                 </Button>
               </div>
             </form>
@@ -555,26 +588,21 @@ export default async function StudioPage({
         </Card>
       ) : null}
 
-      {/* Momento 1: Imagens prontas na ordem com download individual */}
-      {signedUrls.length > 0 ? (
+      {/* Galeria estática exibida apenas para ativos legados que não usam o Editor Visual */}
+      {signedUrls.length > 0 &&
+      !(
+        draft &&
+        (draft.kind === "typo_carousel" ||
+          draft.kind === "hybrid_carousel" ||
+          draft.kind === "single_creative")
+      ) ? (
         <section aria-labelledby="visuals-title" className="space-y-3">
           <div className="flex flex-wrap items-center justify-between gap-2">
             <div>
               <h2 id="visuals-title" className="text-base font-semibold">
-                Imagens prontas na ordem ({signedUrls.length} {signedUrls.length === 1 ? "imagem" : "slides"} · 1080×1350)
+                Imagens prontas na ordem ({signedUrls.length} {signedUrls.length === 1 ? "imagem" : "slides"})
               </h2>
-              <p className="text-xs text-muted-foreground">
-                Baixe na ordem abaixo (Slide 1 é a capa) e selecione no seu Instagram.
-              </p>
             </div>
-            {approved && asset ? (
-              <Button asChild variant="secondary" size="sm">
-                <a href={`/api/assets/${asset.id}/export?format=zip`}>
-                  <Download className="size-3.5" aria-hidden="true" />
-                  Baixar todas (.ZIP)
-                </a>
-              </Button>
-            ) : null}
           </div>
 
           <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 md:grid-cols-4">
@@ -604,7 +632,7 @@ export default async function StudioPage({
                     className="inline-flex items-center gap-1 text-xs font-medium underline underline-offset-4 hover:text-primary"
                   >
                     <Download className="size-3" aria-hidden="true" />
-                    Abrir/Salvar
+                    Baixar PNG
                   </a>
                 </div>
               </div>

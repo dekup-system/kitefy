@@ -104,7 +104,7 @@ export default async function GooglePackPage({
     <div className="mx-auto max-w-4xl space-y-6">
       <PageHeader
         title="Pacote Google"
-        description="Um ZIP para colocar no seu site: sitemap, robots liberando assistentes de IA e uma index.html com canonical, Open Graph e JSON-LD."
+        description="Arquivos prontos para colocar no seu site: sitemap, robots liberando assistentes de IA e index.html com canonical, Open Graph e JSON-LD."
         actions={
           selected ? (
             <Button asChild variant="outline" size="sm">
@@ -197,7 +197,7 @@ export default async function GooglePackPage({
                             `download`, um redirecionamento de erro navega para o aviso. */}
                         <a href={`/api/brands/${selected?.id}/google-pack`}>
                           <Download className="size-4" aria-hidden="true" />
-                          Baixar pacote ZIP
+                          Baixar arquivos do Pacote Google
                         </a>
                       </Button>
 
@@ -273,7 +273,7 @@ export default async function GooglePackPage({
                   </CardTitle>
                   <CardDescription>
                     Opcional. Se seu domínio já foi verificado via DNS no Search Console, você pode
-                    deixar em branco e apenas baixar o ZIP.
+                    deixar em branco e apenas baixar os arquivos acima.
                   </CardDescription>
                 </CardHeader>
                 <CardContent className="space-y-4">
@@ -296,7 +296,7 @@ export default async function GooglePackPage({
                         <strong className="text-foreground">Opção mais fácil (Arquivo HTML):</strong>{" "}
                         copie apenas o nome do arquivo sugerido pelo Google (ex.:{" "}
                         <code className="font-mono">google5dda….html</code>) e cole acima — o Kitefy
-                        já inclui esse arquivo pronto dentro do ZIP.
+                        já inclui esse arquivo pronto no download.
                       </li>
                       <li>
                         <strong className="text-foreground">Alternativa (Tag HTML):</strong> abra{" "}

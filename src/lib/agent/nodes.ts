@@ -442,7 +442,15 @@ export async function visualRenderNode(
       brand: state.brandContext,
     });
 
-    return { renderedVisualPaths: result.paths };
+    const nextDraft =
+      result.rawBgPaths.some(Boolean)
+        ? ({
+            ...(state.draftPayload as unknown as Record<string, unknown>),
+            _rawBgPaths: result.rawBgPaths,
+          } as unknown as ContentPayload)
+        : state.draftPayload;
+
+    return { renderedVisualPaths: result.paths, draftPayload: nextDraft };
   } catch (error) {
     const message = error instanceof Error ? error.message : String(error);
     log.error("Falha na renderização visual", { threadId: state.threadId, message });

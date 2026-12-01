@@ -1,12 +1,12 @@
 "use client";
 
 import { useState, useTransition } from "react";
-import { Check, Download, Loader2, Plus, Save, SlidersHorizontal } from "lucide-react";
+import { Check, Download, Layers, Loader2, Plus, Save } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { SlideThumbnails } from "./SlideThumbnails";
 import { SlideCanvas, type SelectionTarget } from "./SlideCanvas";
 import { PropertyPanel } from "./PropertyPanel";
-import { exportEditableSlideToPng } from "./export-canvas";
+import { exportAllEditableSlidesToPng, exportEditableSlideToPng } from "./export-canvas";
 import {
   buildInitialEditableSlides,
   createDefaultTextBlock,
@@ -21,25 +21,25 @@ export function CarouselEditor({
   assetId,
   threadId,
   draft,
-  signedUrls,
+  rawBgUrls,
   brandPrimary,
   brandAccent,
 }: {
   assetId: string | null;
   threadId: string;
   draft: ContentPayload;
-  signedUrls: string[];
+  rawBgUrls: (string | null)[];
   brandPrimary?: string;
   brandAccent?: string;
 }) {
   const [slides, setSlides] = useState<EditableSlide[]>(() =>
-    buildInitialEditableSlides(draft, signedUrls, brandPrimary, brandAccent),
+    buildInitialEditableSlides(draft, rawBgUrls, brandPrimary, brandAccent),
   );
   const [activeIndex, setActiveIndex] = useState(0);
   const [aspect, setAspect] = useState<"4:5" | "9:16">("4:5");
   const [selection, setSelection] = useState<SelectionTarget>({ type: "none" });
-  const [open, setOpen] = useState(false);
   const [savedToast, setSavedToast] = useState(false);
+  const [exportingAll, setExportingAll] = useState(false);
   const [saving, startSave] = useTransition();
 
   if (slides.length === 0) return null;
@@ -144,34 +144,32 @@ export function CarouselEditor({
     });
   }
 
-  if (!open) {
-    return (
-      <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-border bg-card px-4 py-3">
-        <div>
-          <p className="text-sm font-semibold text-foreground">Editor Visual</p>
-          <p className="text-xs text-muted-foreground">
-            Ajuste textos, fontes, cores, sombras e posição diretamente nos slides.
-          </p>
-        </div>
-        <Button type="button" size="sm" onClick={() => setOpen(true)}>
-          <SlidersHorizontal className="size-3.5" aria-hidden="true" />
-          Abrir editor visual
-        </Button>
-      </div>
-    );
+  function handleRemoveImage() {
+    updateActiveSlide((s) => ({ ...s, image: null, overlayOpacity: 0 }));
+    setSelection({ type: "none" });
+  }
+
+  async function handleExportAll() {
+    setExportingAll(true);
+    try {
+      await exportAllEditableSlidesToPng(slides, aspect);
+    } finally {
+      setExportingAll(false);
+    }
   }
 
   return (
     <section
       id="editor-visual"
-      aria-label="Editor visual de slides"
+      aria-label="Editor visual de slides em camadas"
       className="space-y-4 rounded-2xl border border-border bg-card p-4 shadow-xs"
     >
-      {/* Barra superior compacta do editor */}
+      {/* Barra superior limpa com salvamento e download direto em PNG */}
       <div className="flex flex-wrap items-center justify-between gap-2 border-b border-border pb-3">
         <div className="flex flex-wrap items-center gap-2">
-          <span className="text-sm font-semibold text-foreground">
-            Editor Visual · Slide {activeIndex + 1}/{slides.length}
+          <span className="inline-flex items-center gap-1.5 text-sm font-semibold text-foreground">
+            <Layers className="size-4 text-brand-signal" aria-hidden="true" />
+            Slide {activeIndex + 1} de {slides.length}
           </span>
           <div className="inline-flex rounded-md border border-border p-0.5 text-xs">
             {(["4:5", "9:16"] as const).map((fmt) => (
@@ -187,39 +185,55 @@ export function CarouselEditor({
               </button>
             ))}
           </div>
-          <Button type="button" size="sm" variant="outline" onClick={handleAddText} className="h-7 text-xs">
-            <Plus className="size-3" aria-hidden="true" />
+          <Button type="button" size="sm" variant="outline" onClick={handleAddText} className="h-8 text-xs">
+            <Plus className="size-3.5" aria-hidden="true" />
             Adicionar texto
           </Button>
         </div>
 
         <div className="flex flex-wrap items-center gap-2">
-          <Button
-            type="button"
-            size="sm"
-            variant="outline"
-            onClick={() =>
-              void exportEditableSlideToPng(activeSlide, `kitefy-slide-${activeIndex + 1}.png`, aspect)
-            }
-          >
-            <Download className="size-3.5" aria-hidden="true" />
-            Baixar PNG
-          </Button>
           {assetId ? (
-            <Button type="button" size="sm" onClick={handleSave} disabled={saving}>
+            <Button type="button" size="sm" variant="outline" onClick={handleSave} disabled={saving}>
               {saving ? (
                 <Loader2 className="size-3.5 animate-spin" aria-hidden="true" />
               ) : savedToast ? (
-                <Check className="size-3.5" aria-hidden="true" />
+                <Check className="size-3.5 text-success" aria-hidden="true" />
               ) : (
                 <Save className="size-3.5" aria-hidden="true" />
               )}
-              {savedToast ? "Salvo" : "Salvar"}
+              {savedToast ? "Alterações salvas" : "Salvar alterações"}
             </Button>
           ) : null}
-          <Button type="button" size="sm" variant="ghost" onClick={() => setOpen(false)}>
-            Fechar
+          <Button
+            type="button"
+            size="sm"
+            onClick={() =>
+              void exportEditableSlideToPng(
+                activeSlide,
+                `kitefy-slide-${String(activeIndex + 1).padStart(2, "0")}.png`,
+                aspect,
+              )
+            }
+          >
+            <Download className="size-3.5" aria-hidden="true" />
+            Baixar PNG (este slide)
           </Button>
+          {slides.length > 1 ? (
+            <Button
+              type="button"
+              size="sm"
+              variant="secondary"
+              disabled={exportingAll}
+              onClick={() => void handleExportAll()}
+            >
+              {exportingAll ? (
+                <Loader2 className="size-3.5 animate-spin" aria-hidden="true" />
+              ) : (
+                <Download className="size-3.5" aria-hidden="true" />
+              )}
+              {exportingAll ? "Exportando..." : `Baixar todos (${slides.length} PNGs)`}
+            </Button>
+          ) : null}
         </div>
       </div>
 
@@ -252,6 +266,7 @@ export function CarouselEditor({
           onUpdateSlide={(patch) => updateActiveSlide((s) => ({ ...s, ...patch }))}
           onUpdateBlock={handleUpdateBlock}
           onUpdateImage={handleUpdateImage}
+          onRemoveImage={handleRemoveImage}
           onAddText={handleAddText}
           onDuplicateBlock={handleDuplicateBlock}
           onRemoveBlock={handleRemoveBlock}

@@ -1,7 +1,13 @@
 import { ArrowRight } from "lucide-react";
 
-const INTELLIGENCE_PILLARS = ["Marca", "Público", "Mercado", "Concorrência", "Dados"] as const;
-const LEARNING_STEPS = ["Criar", "Publicar", "Medir", "Melhorar"] as const;
+const INTELLIGENCE_PILLARS = [
+  { title: "Marca", detail: "Paleta, voz e diferenciais preservados." },
+  { title: "Público", detail: "Personas reais e dados do IBGE." },
+  { title: "Mercado", detail: "Dúvidas reais de busca no Google." },
+  { title: "Concorrência", detail: "Radar ativo para nunca soar igual." },
+  { title: "Dados", detail: "Performance real guiando o próximo post." },
+] as const;
+const LEARNING_STEPS = ["Criar", "Editar", "Publicar", "Medir", "Melhorar"] as const;
 
 export function ExperienceAndIntelligence() {
   return (
@@ -53,10 +59,10 @@ export function ExperienceAndIntelligence() {
                 Você recebe
               </p>
               <p className="mt-3 text-lg font-semibold leading-snug">
-                Conteúdo pronto para editar, exportar e publicar.
+                Conteúdo pronto em camadas para editar, baixar em PNG e publicar.
               </p>
               <p className="mt-1.5 text-sm text-white/70">
-                Já orientado pelas diretrizes publicitárias e pela identidade da marca.
+                Com Brand Storytelling, originalidade diária e diretrizes publicitárias (CONAR) desde a criação.
               </p>
             </div>
           </div>
@@ -86,11 +92,12 @@ export function ExperienceAndIntelligence() {
           <div className="mt-10 grid grid-cols-2 gap-3 sm:grid-cols-5">
             {INTELLIGENCE_PILLARS.map((pillar, idx) => (
               <div
-                key={pillar}
+                key={pillar.title}
                 className="rounded-xl border border-white/12 bg-white/[0.04] px-4 py-5"
               >
                 <span className="font-mono text-xs text-brand-signal">0{idx + 1}</span>
-                <p className="mt-2 text-base font-semibold text-white">{pillar}</p>
+                <p className="mt-2 text-base font-semibold text-white">{pillar.title}</p>
+                <p className="mt-1 text-xs leading-relaxed text-white/65">{pillar.detail}</p>
               </div>
             ))}
           </div>

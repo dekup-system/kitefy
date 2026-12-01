@@ -1,4 +1,5 @@
 import Link from "next/link";
+import Image from "next/image";
 import { ArrowRight } from "lucide-react";
 import { KitefyIcon } from "@/components/brand/kitefy-logo";
 import { PackageCard } from "@/components/marketing/package-card";
@@ -57,13 +58,32 @@ export function PricingAndCta() {
         </div>
       </section>
 
-      {/* Rodapé enxuto */}
+      {/* Rodapé enxuto com assinatura M3D Multidev */}
       <footer className="border-t border-brand-border bg-white">
-        <div className="mx-auto flex max-w-6xl flex-col items-center justify-between gap-4 px-5 py-8 text-xs text-[var(--brand-text-muted-strong)] sm:flex-row">
-          <div className="flex items-center gap-2">
-            <KitefyIcon size={20} />
-            <span className="font-medium text-brand-navy">Kitefy</span>
-            <span>· Marketing com contexto.</span>
+        <div className="mx-auto flex max-w-6xl flex-col items-center justify-between gap-5 px-5 py-8 text-xs text-[var(--brand-text-muted-strong)] sm:flex-row">
+          <div className="flex flex-wrap items-center justify-center gap-3 sm:justify-start">
+            <div className="flex items-center gap-2">
+              <KitefyIcon size={20} />
+              <span className="font-medium text-brand-navy">Kitefy</span>
+              <span>· Marketing com contexto.</span>
+            </div>
+            <span className="hidden text-brand-border sm:inline">|</span>
+            <a
+              href="https://www.m3dmultidev.com.br"
+              target="_blank"
+              rel="noreferrer"
+              className="inline-flex items-center gap-2 rounded-md border border-brand-border/80 bg-brand-canvas/60 px-2.5 py-1 transition-colors hover:border-brand-navy/30 hover:bg-brand-canvas"
+              aria-label="Desenvolvido por M3D Multidev"
+            >
+              <span className="text-[11px] text-[var(--brand-text-muted-strong)]">Desenvolvido por</span>
+              <Image
+                src="/m3d-multidev-logo.png"
+                alt="M3D Multidev"
+                width={84}
+                height={22}
+                className="h-5 w-auto object-contain"
+              />
+            </a>
           </div>
           <div className="flex items-center gap-5">
             <Link href="/pricing" className="hover:text-brand-navy">

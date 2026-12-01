@@ -27,6 +27,7 @@ export function PropertyPanel({
   onUpdateSlide,
   onUpdateBlock,
   onUpdateImage,
+  onRemoveImage,
   onAddText,
   onDuplicateBlock,
   onRemoveBlock,
@@ -37,6 +38,7 @@ export function PropertyPanel({
   onUpdateSlide: (patch: Partial<EditableSlide>) => void;
   onUpdateBlock: (id: string, patch: Partial<EditableTextBlock>) => void;
   onUpdateImage: (patch: Partial<EditableImageLayer>) => void;
+  onRemoveImage: () => void;
   onAddText: () => void;
   onDuplicateBlock: (id: string) => void;
   onRemoveBlock: (id: string) => void;
@@ -484,15 +486,27 @@ export function PropertyPanel({
             </label>
           </div>
 
-          <Button
-            type="button"
-            size="sm"
-            variant="outline"
-            onClick={() => onUpdateImage({ x: 0, y: 0, scale: 100 })}
-            className="w-full text-xs"
-          >
-            Centralizar imagem
-          </Button>
+          <div className="flex gap-2">
+            <Button
+              type="button"
+              size="sm"
+              variant="outline"
+              onClick={() => onUpdateImage({ x: 0, y: 0, scale: 100 })}
+              className="flex-1 text-xs"
+            >
+              Centralizar
+            </Button>
+            <Button
+              type="button"
+              size="sm"
+              variant="destructive"
+              onClick={onRemoveImage}
+              className="text-xs"
+            >
+              <Trash2 className="size-3" aria-hidden="true" />
+              Remover
+            </Button>
+          </div>
         </div>
       ) : null}
     </aside>

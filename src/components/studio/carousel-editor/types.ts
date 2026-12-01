@@ -91,7 +91,7 @@ export function createDefaultTextBlock(overrides: Partial<EditableTextBlock> = {
 
 export function buildInitialEditableSlides(
   draft: ContentPayload,
-  signedUrls: string[],
+  rawBgUrls: (string | null)[],
   brandPrimary = "#181331",
   brandAccent = "#FD3E01",
 ): EditableSlide[] {
@@ -107,20 +107,19 @@ export function buildInitialEditableSlides(
       const bg = isDark ? brandPrimary : "#FFFFFF";
       const fg = isDark ? "#FFFFFF" : "#181331";
       const subFg = isDark ? "#E5E2F2" : "#3B3752";
-      const imgUrl =
+      // USA APENAS imagem de fundo LIMPA (sem texto queimado) para nunca duplicar texto!
+      const cleanImgUrl =
         slide.image_url && slide.image_url.startsWith("data:image/")
           ? slide.image_url
-          : signedUrls[idx] && draft.kind === "hybrid_carousel" && slide.has_ai_imagery
-            ? signedUrls[idx]
-            : null;
+          : rawBgUrls[idx] ?? null;
 
       return {
         id: `slide_${idx + 1}`,
         backgroundColor: bg,
-        overlayOpacity: imgUrl ? 45 : 0,
-        image: imgUrl
+        overlayOpacity: cleanImgUrl ? 42 : 0,
+        image: cleanImgUrl
           ? {
-              url: imgUrl,
+              url: cleanImgUrl,
               x: 0,
               y: 0,
               scale: 100,
@@ -137,26 +136,26 @@ export function buildInitialEditableSlides(
             id: `s${idx}_title`,
             text: slide.title,
             x: 8,
-            y: imgUrl ? 52 : 24,
+            y: cleanImgUrl ? 50 : 24,
             width: 84,
             fontSize: idx === 0 ? 34 : 28,
             fontWeight: 700,
-            color: imgUrl ? "#FFFFFF" : fg,
+            color: cleanImgUrl ? "#FFFFFF" : fg,
             highlightColor: brandAccent,
-            shadowIntensity: imgUrl ? 60 : 0,
+            shadowIntensity: cleanImgUrl ? 65 : 0,
           }),
           createDefaultTextBlock({
             id: `s${idx}_body`,
             text: slide.body,
             x: 8,
-            y: imgUrl ? 72 : 52,
+            y: cleanImgUrl ? 70 : 52,
             width: 84,
             fontSize: 18,
             fontWeight: 400,
             lineHeight: 1.4,
-            color: imgUrl ? "#F6F5FB" : subFg,
+            color: cleanImgUrl ? "#F6F5FB" : subFg,
             highlightColor: brandAccent,
-            shadowIntensity: imgUrl ? 45 : 0,
+            shadowIntensity: cleanImgUrl ? 50 : 0,
           }),
         ],
       };
@@ -165,15 +164,15 @@ export function buildInitialEditableSlides(
 
   if (draft.kind === "single_creative") {
     const sc = draft as SingleCreativePayload;
-    const imgUrl = signedUrls[0] ?? null;
+    const cleanImgUrl = rawBgUrls[0] ?? null;
     return [
       {
         id: "slide_1",
         backgroundColor: brandPrimary,
-        overlayOpacity: imgUrl ? 40 : 0,
-        image: imgUrl
+        overlayOpacity: cleanImgUrl ? 40 : 0,
+        image: cleanImgUrl
           ? {
-              url: imgUrl,
+              url: cleanImgUrl,
               x: 0,
               y: 0,
               scale: 100,

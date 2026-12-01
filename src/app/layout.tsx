@@ -115,7 +115,7 @@ const siteSchema = {
         "Roteiros graváveis com 3 ganchos A/B selecionados por Thompson Sampling",
         "Carrosséis prontos de 7 a 10 slides com identidade visual da marca",
         "Artigos GEO de 1.500 a 2.500 palavras com JSON-LD Schema.org validado",
-        "Pacote Google exportável em ZIP (sitemap.xml, robots.txt para IAs e index.html)",
+        "Pacote Google pronto para download (sitemap.xml, robots.txt para IAs e index.html)",
         "Sem OAuth social e estorno automático de créditos em caso de erro técnico",
       ],
       offers: {

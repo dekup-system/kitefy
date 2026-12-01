@@ -115,6 +115,28 @@ export async function exportEditableSlideToPng(
   link.click();
 }
 
+/**
+ * Converte e baixa todos os slides editados em PNG de alta definição,
+ * um a um, sem depender de arquivo compactado (.ZIP).
+ */
+export async function exportAllEditableSlidesToPng(
+  slides: EditableSlide[],
+  aspect: "4:5" | "9:16" = "4:5",
+): Promise<void> {
+  for (let i = 0; i < slides.length; i += 1) {
+    const slide = slides[i];
+    if (!slide) continue;
+    await exportEditableSlideToPng(
+      slide,
+      `kitefy-slide-${String(i + 1).padStart(2, "0")}.png`,
+      aspect,
+    );
+    if (i < slides.length - 1) {
+      await new Promise((resolve) => setTimeout(resolve, 220));
+    }
+  }
+}
+
 function loadImage(src: string): Promise<HTMLImageElement> {
   return new Promise((resolve, reject) => {
     const img = new Image();

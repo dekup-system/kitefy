@@ -413,13 +413,13 @@ export default async function CampaignsPage({
                       >
                         Abrir
                       </Link>
-                      <a
-                        href={`/api/assets/${row.id}/export?format=zip`}
-                        aria-label={`Baixar ZIP de ${row.title}`}
+                      <Link
+                        href={`/studio/${row.thread_id}`}
+                        aria-label={`Editar e baixar ${row.title}`}
                         className="inline-flex size-7 items-center justify-center rounded-md border border-border text-muted-foreground transition-colors hover:border-foreground/30 hover:text-foreground"
                       >
                         <Download className="size-3.5" aria-hidden="true" />
-                      </a>
+                      </Link>
                     </div>
                   </div>
                 </div>
@@ -473,10 +473,10 @@ export default async function CampaignsPage({
                     {formatDateTimeBR(row.created_at)}
                   </TableCell>
                   <TableCell>
-                    <Button asChild variant="ghost" size="icon" aria-label={`Baixar ${row.title}`}>
-                      <a href={`/api/assets/${row.id}/export?format=zip`}>
+                    <Button asChild variant="ghost" size="icon" aria-label={`Abrir e baixar ${row.title}`}>
+                      <Link href={`/studio/${row.thread_id}`}>
                         <Download className="size-4" aria-hidden="true" />
-                      </a>
+                      </Link>
                     </Button>
                   </TableCell>
                 </TableRow>

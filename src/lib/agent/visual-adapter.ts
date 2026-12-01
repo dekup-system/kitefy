@@ -43,8 +43,20 @@ export interface RenderVisualInput {
 
 export interface RenderVisualResult {
   paths: string[];
+  /** Caminhos no Storage das imagens IA limpas (SEM texto) por índice de slide, para edição em camadas. */
+  rawBgPaths: (string | null)[];
   hasAiImagery: boolean;
   warnings: string[];
+}
+
+function decodeDataUrlToPngBuffer(dataUrl: string): Buffer | null {
+  const m = /^data:image\/[a-z0-9.+-]+;base64,(.+)$/i.exec(dataUrl.trim());
+  if (!m?.[1]) return null;
+  try {
+    return Buffer.from(m[1], "base64");
+  } catch {
+    return null;
+  }
 }
 
 function needsVisual(assetType: AssetType): boolean {
@@ -98,7 +110,7 @@ async function loadBrandLogoDataUrl(logoPath: string | undefined): Promise<strin
 
 export async function renderAndUploadVisuals(input: RenderVisualInput): Promise<RenderVisualResult> {
   if (!needsVisual(input.assetType)) {
-    return { paths: [], hasAiImagery: false, warnings: [] };
+    return { paths: [], rawBgPaths: [], hasAiImagery: false, warnings: [] };
   }
 
   const tokens: VisualTokens = input.brand.visual_tokens ?? {};
@@ -108,6 +120,7 @@ export async function renderAndUploadVisuals(input: RenderVisualInput): Promise<
 
   let assets: RenderedAsset[] = [];
   let hasAiImagery = false;
+  const rawBgDataUrls: (string | null)[] = [];
 
   if (input.assetType === "single_creative") {
     const payload = input.payload as SingleCreativeOutput;
@@ -123,6 +136,7 @@ export async function renderAndUploadVisuals(input: RenderVisualInput): Promise<
           })
         : null;
     hasAiImagery = Boolean(generatedUrl);
+    rawBgDataUrls.push(generatedUrl ?? null);
     const rendered = await renderSingleCreative({
       headline: payload.headline,
       subheadline: payload.subheadline,
@@ -221,6 +235,12 @@ export async function renderAndUploadVisuals(input: RenderVisualInput): Promise<
       slides = enrichedSlides;
     }
 
+    for (const s of slides) {
+      rawBgDataUrls.push(
+        typeof s.image_url === "string" && s.image_url.startsWith("data:image/") ? s.image_url : null,
+      );
+    }
+
     const rendered = await renderCarousel({
       slides,
       brandName: input.brand.brand_name,
@@ -255,14 +275,38 @@ export async function renderAndUploadVisuals(input: RenderVisualInput): Promise<
     throw new Error(`Falha ao gravar ativos no Storage (${bucket}): ${message}`);
   }
 
+  // Faz upload também das imagens IA limpas (SEM texto) para o Editor Visual em camadas.
+  const rawBgPaths: (string | null)[] = new Array(rawBgDataUrls.length).fill(null);
+  if (rawBgDataUrls.some(Boolean)) {
+    try {
+      const supabase = createSupabaseAdminClient();
+      for (let i = 0; i < rawBgDataUrls.length; i += 1) {
+        const dataUrl = rawBgDataUrls[i];
+        if (!dataUrl) continue;
+        const buf = decodeDataUrlToPngBuffer(dataUrl);
+        if (!buf) continue;
+        const bgPath = `${input.tenantId}/${input.brandId}/${input.threadId}/bg-${String(i + 1).padStart(2, "0")}.png`;
+        const { error: bgErr } = await supabase.storage
+          .from(bucket)
+          .upload(bgPath, buf, { contentType: "image/png", upsert: true });
+        if (!bgErr) {
+          rawBgPaths[i] = bgPath;
+        }
+      }
+    } catch {
+      // Melhor esforço: não bloqueia o fluxo se o upload de camada limpa falhar.
+    }
+  }
+
   log.info("Ativos visuais renderizados", {
     threadId: input.threadId,
     files: paths.length,
+    rawBgs: rawBgPaths.filter(Boolean).length,
     hasAiImagery,
     warnings: warnings.length,
   });
 
-  return { paths, hasAiImagery, warnings };
+  return { paths, rawBgPaths, hasAiImagery, warnings };
 }
 
 /** Utilitário usado pela UI para gerar URLs assinadas sob demanda. */
