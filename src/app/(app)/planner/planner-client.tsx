@@ -79,6 +79,9 @@ export function PlannerClient({
   const [campaignIdea, setCampaignIdea] = useState("");
   const [campaignLoading, setCampaignLoading] = useState(false);
   const [campaignError, setCampaignError] = useState<string | null>(null);
+  const [campaignScheduling, setCampaignScheduling] = useState(false);
+  const [campaignScheduleNotice, setCampaignScheduleNotice] = useState<string | null>(null);
+  const [campaignScheduleError, setCampaignScheduleError] = useState<string | null>(null);
 
   const activeBrand = brands.find((b) => b.id === brandId) ?? brands[0];
   const brandPlans = plansHistory.filter((p) => p.brandId === brandId);
@@ -93,6 +96,8 @@ export function PlannerClient({
     setBrandId(nextBrandId);
     setScheduleNotice(null);
     setScheduleError(null);
+    setCampaignScheduleNotice(null);
+    setCampaignScheduleError(null);
     setSelectedPlanId(plansHistory.find((p) => p.brandId === nextBrandId)?.id ?? null);
     setSelectedCampaignId(campaignsHistory.find((c) => c.brandId === nextBrandId)?.id ?? null);
   }
@@ -177,6 +182,8 @@ export function PlannerClient({
     if (campaignIdea.trim().length < 10) return;
     setCampaignLoading(true);
     setCampaignError(null);
+    setCampaignScheduleNotice(null);
+    setCampaignScheduleError(null);
     try {
       const res = await fetch("/api/planner/campaign360", {
         method: "POST",
@@ -206,6 +213,52 @@ export function PlannerClient({
       setCampaignError("Falha de conexão. Tente novamente.");
     } finally {
       setCampaignLoading(false);
+    }
+  }
+
+  async function handleSendCampaignToSchedule() {
+    if (!activeCampaign || activeCampaign.result.pieces.length === 0) return;
+    setCampaignScheduling(true);
+    setCampaignScheduleError(null);
+    setCampaignScheduleNotice(null);
+    try {
+      const items = activeCampaign.result.pieces.map((piece) => ({
+        week: 1 as const,
+        funnelStage: "Campanha 360°",
+        assetType: piece.assetType,
+        formatLabel: piece.channel,
+        title: piece.title,
+        hook: piece.angle,
+        objective: piece.objective,
+      }));
+      const res = await fetch("/api/planner/schedule-batch", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          brandId,
+          startDate: scheduleStartDate || undefined,
+          preferredTime: scheduleTime || "10:00",
+          items,
+        }),
+      });
+      const data = (await res.json()) as {
+        scheduledCount?: number;
+        startDate?: string;
+        preferredTime?: string;
+        error?: string;
+      };
+      if (!res.ok || !data.scheduledCount) {
+        setCampaignScheduleError(data.error ?? "Não foi possível agendar a campanha 360°.");
+        return;
+      }
+      const dateBr = (data.startDate ?? scheduleStartDate).split("-").reverse().join("/");
+      setCampaignScheduleNotice(
+        `${data.scheduledCount} peças da Campanha 360° agendadas para a semana de ${dateBr} às ${data.preferredTime ?? scheduleTime} (Seg/Qua/Sex), com lembretes por e-mail 30 min antes.`,
+      );
+    } catch {
+      setCampaignScheduleError("Falha de conexão ao agendar. Tente novamente.");
+    } finally {
+      setCampaignScheduling(false);
     }
   }
 
@@ -491,7 +544,11 @@ export function PlannerClient({
                         <button
                           key={camp.id}
                           type="button"
-                          onClick={() => setSelectedCampaignId(camp.id)}
+                          onClick={() => {
+                            setSelectedCampaignId(camp.id);
+                            setCampaignScheduleNotice(null);
+                            setCampaignScheduleError(null);
+                          }}
                           className={`inline-flex items-center gap-1.5 rounded-full border px-2.5 py-1 text-[11px] font-medium transition-colors ${
                             isActive
                               ? "border-brand-signal bg-brand-signal/10 text-foreground"
@@ -511,17 +568,81 @@ export function PlannerClient({
 
           {activeCampaign ? (
             <div className="space-y-4">
-              <div className="rounded-xl border border-orange-200 bg-orange-50/70 p-4 dark:border-orange-900/50 dark:bg-orange-950/30">
-                <p className="text-xs font-semibold uppercase tracking-wide text-brand-signal">
-                  Fio narrativo da semana · salvo em {formatShortDate(activeCampaign.savedAt)}
-                </p>
-                <p className="mt-1 text-base font-semibold text-foreground">
-                  {activeCampaign.result.themeTitle}
-                </p>
-                <p className="mt-1 text-xs text-muted-foreground">
-                  {activeCampaign.result.narrativeThread}
-                </p>
+              <div className="flex flex-col gap-3 rounded-xl border border-orange-200 bg-orange-50/70 p-4 dark:border-orange-900/50 dark:bg-orange-950/30 sm:flex-row sm:items-end sm:justify-between">
+                <div className="space-y-1">
+                  <p className="text-xs font-semibold uppercase tracking-wide text-brand-signal">
+                    Fio narrativo da semana · salvo em {formatShortDate(activeCampaign.savedAt)}
+                  </p>
+                  <p className="text-base font-semibold text-foreground">
+                    {activeCampaign.result.themeTitle}
+                  </p>
+                  <p className="text-xs text-muted-foreground">
+                    {activeCampaign.result.narrativeThread}
+                  </p>
+                </div>
+                <div className="flex shrink-0 flex-wrap items-end gap-2">
+                  <div className="space-y-1">
+                    <label htmlFor="camp-schedule-start" className="block text-[10px] font-medium text-muted-foreground">
+                      Início da semana
+                    </label>
+                    <Input
+                      id="camp-schedule-start"
+                      type="date"
+                      value={scheduleStartDate}
+                      onChange={(e) => setScheduleStartDate(e.target.value)}
+                      className="h-8 w-36 bg-background text-xs"
+                    />
+                  </div>
+                  <div className="space-y-1">
+                    <label htmlFor="camp-schedule-time" className="block text-[10px] font-medium text-muted-foreground">
+                      Horário
+                    </label>
+                    <Input
+                      id="camp-schedule-time"
+                      type="time"
+                      value={scheduleTime}
+                      onChange={(e) => setScheduleTime(e.target.value)}
+                      className="h-8 w-24 bg-background text-xs"
+                    />
+                  </div>
+                  <Button
+                    type="button"
+                    size="sm"
+                    onClick={() => void handleSendCampaignToSchedule()}
+                    disabled={campaignScheduling}
+                  >
+                    {campaignScheduling ? (
+                      <Loader2 className="size-3.5 animate-spin" aria-hidden="true" />
+                    ) : (
+                      <CalendarCheck2 className="size-3.5" aria-hidden="true" />
+                    )}
+                    {campaignScheduling ? "Agendando..." : "Enviar para Agenda"}
+                  </Button>
+                </div>
               </div>
+
+              {campaignScheduleError ? (
+                <Alert variant="destructive">
+                  <AlertDescription>{campaignScheduleError}</AlertDescription>
+                </Alert>
+              ) : null}
+
+              {campaignScheduleNotice ? (
+                <Alert className="border-emerald-200 bg-emerald-50/70 dark:border-emerald-900/60 dark:bg-emerald-950/30">
+                  <AlertDescription className="flex flex-wrap items-center justify-between gap-2 text-xs">
+                    <span className="flex items-center gap-1.5 text-emerald-950 dark:text-emerald-100">
+                      <CheckCircle2 className="size-4 shrink-0 text-emerald-600" aria-hidden="true" />
+                      {campaignScheduleNotice}
+                    </span>
+                    <Button asChild size="sm" variant="outline" className="h-7 text-xs">
+                      <Link href="/schedule">
+                        Abrir Agenda Semanal
+                        <ArrowRight className="size-3" aria-hidden="true" />
+                      </Link>
+                    </Button>
+                  </AlertDescription>
+                </Alert>
+              ) : null}
 
               <div className="grid gap-3 md:grid-cols-3">
                 {activeCampaign.result.pieces.map((piece, i) => (
