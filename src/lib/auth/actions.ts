@@ -197,7 +197,7 @@ export async function signInWithGoogleAction(formData: FormData): Promise<void> 
     provider: "google",
     options: {
       redirectTo: `${getPublicEnv().appUrl}/auth/callback?next=${encodeURIComponent(next)}`,
-      queryParams: { access_type: "offline", prompt: "consent" },
+      queryParams: { prompt: "select_account" },
     },
   });
 
