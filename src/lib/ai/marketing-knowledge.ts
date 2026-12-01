@@ -918,6 +918,31 @@ export const BRAND_STORYTELLING_STUDY = {
   } as Record<AngleType, string>,
 };
 
+export function buildStoriesWhatsappDirective(input: {
+  angleType: AngleType;
+  brandName?: string;
+}): string {
+  const brand = input.brandName || "a marca";
+  const hookRule = BRAND_STORYTELLING_STUDY.hookAdaptationByAngle[input.angleType];
+
+  return [
+    `## DIRETRIZ DE CONVERSÃO — SEQUÊNCIA DE 5 STORIES + SCRIPTS DE DIRECT/WHATSAPP`,
+    `Objetivo: conectar atenção orgânica nos Stories diretamente a conversas qualificadas no Direct e WhatsApp de ${brand}, sem parecer panfleto nem pressionar o cliente.`,
+    `ABERTURA COMPORTAMENTAL (Tela 1): ${hookRule}`,
+    "FORMATO OBRIGATÓRIO:",
+    "- `hooks`: 3 variantes de abertura para a Tela 1 dos Stories (8 a 15 palavras cada).",
+    "- `body.beats`: EXATAMENTE 5 beats representando as 5 telas em sequência:",
+    "   1) `Tela 1 · Abertura de Curiosidade` (quebra de padrão / pergunta real do público)",
+    "   2) `Tela 2 · Enquete de Diagnóstico` (inclua texto da enquete com 2 opções reais)",
+    "   3) `Tela 3 · Bastidor / Prova Prática` (mostre o método ou cuidado real de " + brand + ")",
+    "   4) `Tela 4 · Quebra de Objeção` (responda com leveza à dúvida que mais trava a decisão)",
+    "   5) `Tela 5 · Chamada para Direct / WhatsApp` (convite simples de baixo atrito, ex.: 'Responda com uma palavra ou toque no link')",
+    "- `scene_guide`: 5 cenas (1 por tela) com `visual` (o que filmar/fotografar no celular + sticker sugerido: Enquete, Caixinha ou Link) e `on_screen_text` (texto curto para colocar sobre o Story).",
+    "- `payoff`: escreva o SCRIPT 1 (Primeira resposta consultiva no Direct/WhatsApp quando o cliente responder ao Story).",
+    "- `recording_notes`: escreva EXATAMENTE 3 notas práticas contendo: (1) Script de contorno de objeção de preço/tempo no WhatsApp, (2) Script de follow-up educado após 24h sem resposta, (3) Dica de ritmo e horário para publicar a sequência.",
+  ].join("\n");
+}
+
 export function buildStorytellingDirective(input: {
   mode: "carousel_6_ai" | "video_3x10s";
   angleType: AngleType;

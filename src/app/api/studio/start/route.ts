@@ -43,6 +43,7 @@ const bodySchema = z.object({
       "7_slides_3_ai",
       "6_slides_storytelling_6_ai",
       "ai_video_3x10s_storytelling",
+      "stories_whatsapp_funnel",
     ])
     .optional(),
 });
@@ -100,8 +101,9 @@ export async function POST(request: NextRequest): Promise<NextResponse> {
     parsed.data.assetType === "hybrid_carousel"
       ? (parsed.data.carouselPreset ?? "5_slides_2_ai")
       : parsed.data.assetType === "short_script_kit" &&
-          parsed.data.carouselPreset === "ai_video_3x10s_storytelling"
-        ? "ai_video_3x10s_storytelling"
+          (parsed.data.carouselPreset === "ai_video_3x10s_storytelling" ||
+            parsed.data.carouselPreset === "stories_whatsapp_funnel")
+        ? parsed.data.carouselPreset
         : undefined;
   const cost = isAdmin ? 0 : totalRunCreditCost(parsed.data.assetType, researchEnabled, carouselPreset);
   if (!isAdmin && (!tenant.data || tenant.data.credit_balance < cost)) {

@@ -254,6 +254,7 @@ describe("marketing-knowledge library", () => {
     const { totalRunCreditCost } = await import("@/lib/pricing");
     expect(totalRunCreditCost("hybrid_carousel", false, "6_slides_storytelling_6_ai")).toBe(10);
     expect(totalRunCreditCost("short_script_kit", false, "ai_video_3x10s_storytelling")).toBe(2);
+    expect(totalRunCreditCost("short_script_kit", false, "stories_whatsapp_funnel")).toBe(2);
 
     const storyCarouselPrompt = buildUserPrompt({
       assetType: "hybrid_carousel",

@@ -4,6 +4,7 @@ import { useState } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import {
+  BookOpen,
   CalendarDays,
   CreditCard,
   FileStack,
@@ -33,6 +34,7 @@ const NAV_GROUPS = [
     label: "Inteligência",
     items: [
       { href: "/settings/brand", label: "Marcas e Personas", icon: Palette },
+      { href: "/brand-book", label: "Brand Book & Voz", icon: BookOpen },
       { href: "/competitors", label: "Radar de Concorrentes", icon: Radar },
       { href: "/telemetry", label: "Resultados", icon: TrendingUp },
       { href: "/google", label: "Pacote Google", icon: Globe },

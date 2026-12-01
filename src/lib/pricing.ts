@@ -98,12 +98,13 @@ export const CREDIT_TOPUP_PACKS: Record<CreditTopUpPackId, CreditTopUpPack> = {
 
 export const CREDIT_TOPUP_ORDER: CreditTopUpPackId[] = ["extra_50", "extra_100"];
 
-/** Preset de formato avançado (Carrossel Ilustrado, Storytelling 6 IA ou Roteiro 3 Vídeos IA 10s). */
+/** Preset de formato avançado (Carrossel Ilustrado, Storytelling 6 IA, Vídeos IA 3×10s ou Stories + WhatsApp). */
 export type HybridCarouselPreset =
   | "5_slides_2_ai"
   | "7_slides_3_ai"
   | "6_slides_storytelling_6_ai"
-  | "ai_video_3x10s_storytelling";
+  | "ai_video_3x10s_storytelling"
+  | "stories_whatsapp_funnel";
 
 /** Custo em créditos por tipo de ativo. Débito atômico no início com estorno automático em erro técnico. */
 export const CREDIT_COSTS = {
@@ -145,7 +146,9 @@ export function totalRunCreditCost(
       ? 2
       : assetType === "hybrid_carousel" && carouselPreset === "6_slides_storytelling_6_ai"
         ? 6
-        : assetType === "short_script_kit" && carouselPreset === "ai_video_3x10s_storytelling"
+        : assetType === "short_script_kit" &&
+            (carouselPreset === "ai_video_3x10s_storytelling" ||
+              carouselPreset === "stories_whatsapp_funnel")
           ? 1
           : 0;
   const extraSerp = researchEnabled && assetType !== "geo_article" ? CREDIT_COSTS.serp_analysis : 0;

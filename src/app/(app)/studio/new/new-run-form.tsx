@@ -9,6 +9,7 @@ import {
   Image as ImageIcon,
   Layers,
   LayoutTemplate,
+  MessageSquareText,
   ShieldCheck,
   Sparkles,
 } from "lucide-react";
@@ -30,7 +31,7 @@ interface BrandOption {
   knowledge_highlights?: string[];
 }
 
-type PrimaryFormat = "post" | "carrossel" | "roteiro" | "artigo" | "pagina";
+type PrimaryFormat = "post" | "carrossel" | "roteiro" | "stories_zap" | "artigo" | "pagina";
 type CarouselStyle = "typo" | "5_slides_2_ai" | "7_slides_3_ai" | "6_slides_storytelling_6_ai";
 type ScriptStyle = "standard" | "ai_video_3x10s_storytelling";
 
@@ -46,6 +47,7 @@ const PRIMARY_FORMATS: { id: PrimaryFormat; label: string; icon: typeof FileText
   { id: "post", label: "Post", icon: ImageIcon },
   { id: "carrossel", label: "Carrossel", icon: Layers },
   { id: "roteiro", label: "Roteiro", icon: Film },
+  { id: "stories_zap", label: "Stories + Zap", icon: MessageSquareText },
   { id: "artigo", label: "Artigo", icon: FileText },
   { id: "pagina", label: "Página", icon: LayoutTemplate },
 ];
@@ -180,7 +182,7 @@ export function NewRunForm({
         ? carouselStyle === "typo"
           ? "typo_carousel"
           : "hybrid_carousel"
-        : primaryFormat === "roteiro"
+        : primaryFormat === "roteiro" || primaryFormat === "stories_zap"
           ? "short_script_kit"
           : primaryFormat === "artigo"
             ? "geo_article"
@@ -189,9 +191,11 @@ export function NewRunForm({
   const resolvedPreset: HybridCarouselPreset | undefined =
     primaryFormat === "carrossel" && carouselStyle !== "typo"
       ? carouselStyle
-      : primaryFormat === "roteiro" && scriptStyle === "ai_video_3x10s_storytelling"
-        ? "ai_video_3x10s_storytelling"
-        : undefined;
+      : primaryFormat === "stories_zap"
+        ? "stories_whatsapp_funnel"
+        : primaryFormat === "roteiro" && scriptStyle === "ai_video_3x10s_storytelling"
+          ? "ai_video_3x10s_storytelling"
+          : undefined;
 
   const needsVisualFormat = primaryFormat === "post" || primaryFormat === "carrossel";
   const isResearchActive = primaryFormat === "artigo" ? true : research;
@@ -303,7 +307,7 @@ export function NewRunForm({
       {/* 1. O que você quer criar? */}
       <section className="space-y-3">
         <h2 className="text-sm font-semibold text-foreground">O que você quer criar?</h2>
-        <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-5">
+        <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-3 lg:grid-cols-6">
           {PRIMARY_FORMATS.map((fmt) => {
             const active = primaryFormat === fmt.id;
             return (

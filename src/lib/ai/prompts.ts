@@ -2,6 +2,7 @@ import type { AssetType, BrandContext, Framework, SerpInsights, AngleType } from
 import {
   analyzeBrandColorPalette,
   buildAdvertisingSynthesisBlock,
+  buildStoriesWhatsappDirective,
   buildStorytellingDirective,
   buildToneVectorDirective,
   type AdvertisingCrossReference,
@@ -263,7 +264,13 @@ export function buildUserPrompt(input: GenerationPromptInput): string {
             angleType: input.selectedArm.angle_type,
             brandName: input.brand?.brand_name,
           })
-        : "";
+        : input.assetType === "short_script_kit" &&
+            input.carouselPreset === "stories_whatsapp_funnel"
+          ? buildStoriesWhatsappDirective({
+              angleType: input.selectedArm.angle_type,
+              brandName: input.brand?.brand_name,
+            })
+          : "";
 
   return [
     `Objetivo editorial: ${input.objective}`,
