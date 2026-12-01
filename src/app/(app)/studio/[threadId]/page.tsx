@@ -189,7 +189,7 @@ export default async function StudioPage({
     .maybeSingle<{
       id: string;
       brand_name: string;
-      visual_tokens: { primary?: string; accent?: string } | null;
+      visual_tokens: { primary?: string; accent?: string; logo_path?: string } | null;
       tone_of_voice: { visual_style_preference?: string } | null;
     }>();
 
@@ -197,6 +197,7 @@ export default async function StudioPage({
   const brandId = asset?.brand_id ?? brandQuery.data?.id ?? "";
   const brandPrimary = brandQuery.data?.visual_tokens?.primary ?? "#181331";
   const brandAccent = brandQuery.data?.visual_tokens?.accent ?? "#FD3E01";
+  const brandLogoPath = brandQuery.data?.visual_tokens?.logo_path?.trim() || "";
   const brandVisualPref = brandQuery.data?.tone_of_voice?.visual_style_preference;
   const visualTheme =
     brandVisualPref === "editorial_classic" ||
@@ -223,10 +224,12 @@ export default async function StudioPage({
   const rawBgPaths =
     ((draft as unknown as { _rawBgPaths?: (string | null)[] } | null)?._rawBgPaths ?? []);
   const validRawPaths = rawBgPaths.filter((p): p is string => typeof p === "string" && p.length > 0);
-  const [signedUrls, signedRawList] = await Promise.all([
+  const [signedUrls, signedRawList, signedLogoList] = await Promise.all([
     signVisualPaths(visualPaths).catch(() => []),
     validRawPaths.length > 0 ? signVisualPaths(validRawPaths).catch(() => []) : Promise.resolve([]),
+    brandLogoPath ? signVisualPaths([brandLogoPath]).catch(() => []) : Promise.resolve([]),
   ]);
+  const brandLogoUrl = signedLogoList[0] ?? null;
   const rawUrlByPath = new Map<string, string>();
   validRawPaths.forEach((p, i) => {
     if (signedRawList[i]) rawUrlByPath.set(p, signedRawList[i]!);
@@ -319,6 +322,7 @@ export default async function StudioPage({
           draft={draft}
           rawBgUrls={rawBgUrls}
           brandName={brandName}
+          brandLogoUrl={brandLogoUrl}
           brandPrimary={brandPrimary}
           brandAccent={brandAccent}
           visualTheme={visualTheme}

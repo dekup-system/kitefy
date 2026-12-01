@@ -3,6 +3,7 @@
 import { useRef } from "react";
 import {
   fontCss,
+  type EditableLogoLayer,
   type EditableSlide,
   type EditableTextBlock,
   type EditableVectorShape,
@@ -12,6 +13,7 @@ export type SelectionTarget =
   | { type: "none" }
   | { type: "text"; id: string }
   | { type: "image" }
+  | { type: "logo" }
   | { type: "vector"; id: string };
 
 function renderVectorSvg(shape: EditableVectorShape) {
@@ -98,6 +100,7 @@ export function SlideCanvas({
   onSelect,
   onUpdateBlock,
   onUpdateImage,
+  onUpdateLogo,
   onUpdateVector,
 }: {
   slide: EditableSlide;
@@ -106,9 +109,37 @@ export function SlideCanvas({
   onSelect: (target: SelectionTarget) => void;
   onUpdateBlock: (id: string, patch: Partial<EditableTextBlock>) => void;
   onUpdateImage: (patch: Partial<NonNullable<EditableSlide["image"]>>) => void;
+  onUpdateLogo: (patch: Partial<EditableLogoLayer>) => void;
   onUpdateVector: (id: string, patch: Partial<EditableVectorShape>) => void;
 }) {
   const containerRef = useRef<HTMLDivElement | null>(null);
+
+  function startDragLogo(e: React.PointerEvent) {
+    if (!slide.logo) return;
+    e.stopPropagation();
+    onSelect({ type: "logo" });
+    const rect = containerRef.current?.getBoundingClientRect();
+    if (!rect) return;
+    const startX = e.clientX;
+    const startY = e.clientY;
+    const origX = slide.logo.x;
+    const origY = slide.logo.y;
+
+    const onMove = (ev: PointerEvent) => {
+      const dx = ((ev.clientX - startX) / rect.width) * 100;
+      const dy = ((ev.clientY - startY) / rect.height) * 100;
+      onUpdateLogo({
+        x: Math.round(Math.max(0, Math.min(90, origX + dx))),
+        y: Math.round(Math.max(0, Math.min(92, origY + dy))),
+      });
+    };
+    const onUp = () => {
+      window.removeEventListener("pointermove", onMove);
+      window.removeEventListener("pointerup", onUp);
+    };
+    window.addEventListener("pointermove", onMove);
+    window.addEventListener("pointerup", onUp);
+  }
 
   function startDragVector(e: React.PointerEvent, shape: EditableVectorShape) {
     e.stopPropagation();
@@ -266,6 +297,34 @@ export function SlideCanvas({
             </div>
           );
         })}
+
+        {/* Logomarca real da marca (camada arrastável e editável) */}
+        {slide.logo?.url ? (
+          <div
+            onPointerDown={startDragLogo}
+            onClick={(e) => {
+              e.stopPropagation();
+              onSelect({ type: "logo" });
+            }}
+            className={`absolute cursor-move ${
+              selection.type === "logo" ? "ring-2 ring-brand-signal" : "hover:ring-1 hover:ring-white/60"
+            }`}
+            style={{
+              left: `${slide.logo.x}%`,
+              top: `${slide.logo.y}%`,
+              width: `${slide.logo.width}%`,
+              opacity: slide.logo.opacity / 100,
+            }}
+          >
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img
+              src={slide.logo.url}
+              alt="Logomarca da marca"
+              draggable={false}
+              className="h-auto max-h-14 w-full object-contain object-left drop-shadow"
+            />
+          </div>
+        ) : null}
 
         {/* Blocos de texto arrastáveis */}
         {slide.blocks.map((block) => {

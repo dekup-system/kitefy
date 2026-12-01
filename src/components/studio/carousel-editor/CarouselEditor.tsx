@@ -10,6 +10,7 @@ import { exportAllEditableSlidesToPng, exportEditableSlideToPng } from "./export
 import {
   createDefaultTextBlock,
   type EditableImageLayer,
+  type EditableLogoLayer,
   type EditableSlide,
   type EditableTextBlock,
   type EditableVectorShape,
@@ -25,6 +26,7 @@ export function CarouselEditor({
   draft,
   rawBgUrls,
   brandName,
+  brandLogoUrl,
   brandPrimary,
   brandAccent,
   visualTheme,
@@ -34,6 +36,7 @@ export function CarouselEditor({
   draft: ContentPayload;
   rawBgUrls: (string | null)[];
   brandName?: string;
+  brandLogoUrl?: string | null;
   brandPrimary?: string;
   brandAccent?: string;
   visualTheme?: VisualThemeId;
@@ -43,6 +46,7 @@ export function CarouselEditor({
       draft,
       rawBgUrls,
       brandName,
+      brandLogoUrl,
       brandPrimary,
       brandAccent,
       visualTheme,
@@ -159,6 +163,15 @@ export function CarouselEditor({
 
   function handleRemoveImage() {
     updateActiveSlide((s) => ({ ...s, image: null, overlayOpacity: 0 }));
+    setSelection({ type: "none" });
+  }
+
+  function handleUpdateLogo(patch: Partial<EditableLogoLayer>) {
+    updateActiveSlide((s) => (s.logo ? { ...s, logo: { ...s.logo, ...patch } } : s));
+  }
+
+  function handleRemoveLogo() {
+    updateActiveSlide((s) => ({ ...s, logo: null }));
     setSelection({ type: "none" });
   }
 
@@ -301,6 +314,7 @@ export function CarouselEditor({
           onSelect={setSelection}
           onUpdateBlock={handleUpdateBlock}
           onUpdateImage={handleUpdateImage}
+          onUpdateLogo={handleUpdateLogo}
           onUpdateVector={handleUpdateVector}
         />
 
@@ -311,6 +325,8 @@ export function CarouselEditor({
           onUpdateBlock={handleUpdateBlock}
           onUpdateImage={handleUpdateImage}
           onRemoveImage={handleRemoveImage}
+          onUpdateLogo={handleUpdateLogo}
+          onRemoveLogo={handleRemoveLogo}
           onUpdateVector={handleUpdateVector}
           onRemoveVector={handleRemoveVector}
           onAddVector={handleAddVector}

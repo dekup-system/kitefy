@@ -334,10 +334,10 @@ export function buildPublishChecklist(assetType: AssetType): string[] {
     case "typo_carousel":
     case "hybrid_carousel":
       return [
-        "Baixe o ZIP ou salve os slides em ordem numérica (01 a 10).",
-        "Copie a legenda otimizada + hashtags em 1 clique.",
-        "Confira o corte dos primeiros 125 caracteres antes do 'ver mais'.",
-        "Após publicar, registre impressões em Resultados para treinar os próximos ganchos.",
+        "Ajuste os slides no Editor Visual (se quiser) e clique em Baixar PNG ou Baixar todos.",
+        "Copie a legenda pronta com hashtags em 1 clique.",
+        "Confira os primeiros 125 caracteres da legenda antes do 'ver mais'.",
+        "Após publicar, clique em Bombou, Foi bem ou Fraco para melhorar as próximas criações.",
       ];
     case "short_script_kit":
       return [

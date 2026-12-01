@@ -257,6 +257,7 @@ export function composeEditorialSlidesWithDesignAgent(input: {
   draft: ContentPayload;
   rawBgUrls: (string | null)[];
   brandName?: string;
+  brandLogoUrl?: string | null;
   brandPrimary?: string;
   brandAccent?: string;
   visualTheme?: VisualThemeId;
@@ -271,6 +272,7 @@ export function composeEditorialSlidesWithDesignAgent(input: {
   const accent = input.brandAccent || "#FD3E01";
   const theme: VisualThemeId = input.visualTheme ?? "editorial_classic";
   const brandLabel = (input.brandName || "").trim();
+  const logoUrl = input.brandLogoUrl?.trim() || null;
 
   if (draft.kind === "typo_carousel" || draft.kind === "hybrid_carousel") {
     const carousel = draft as CarouselPayload;
@@ -307,7 +309,14 @@ export function composeEditorialSlidesWithDesignAgent(input: {
       const blocks = [
         createDefaultTextBlock({
           id: `s${idx}_tag`,
-          text: idx === 0 ? (brandLabel ? brandLabel.toUpperCase() : "DESTAQUE") : `${slideNum} / ${String(total).padStart(2, "0")}`,
+          text:
+            idx === 0
+              ? logoUrl
+                ? "01"
+                : brandLabel
+                  ? brandLabel.toUpperCase()
+                  : "DESTAQUE"
+              : `${slideNum} / ${String(total).padStart(2, "0")}`,
           x: 8,
           y: cleanImgUrl ? 37 : 12,
           width: 60,
@@ -348,7 +357,7 @@ export function composeEditorialSlidesWithDesignAgent(input: {
         }),
       ];
 
-      if (brandLabel && idx > 0) {
+      if (brandLabel && idx > 0 && !logoUrl) {
         blocks.push(
           createDefaultTextBlock({
             id: `s${idx}_brand`,
@@ -382,6 +391,15 @@ export function composeEditorialSlidesWithDesignAgent(input: {
               borderRadius: 0,
               shadowIntensity: 0,
               shadowBlur: 0,
+            }
+          : null,
+        logo: logoUrl
+          ? {
+              url: logoUrl,
+              x: idx === 0 ? 8 : 68,
+              y: idx === 0 ? 6 : 86,
+              width: idx === 0 ? 26 : 22,
+              opacity: 95,
             }
           : null,
         vectors,
@@ -421,6 +439,15 @@ export function composeEditorialSlidesWithDesignAgent(input: {
               borderRadius: 0,
               shadowIntensity: 0,
               shadowBlur: 0,
+            }
+          : null,
+        logo: logoUrl
+          ? {
+              url: logoUrl,
+              x: 8,
+              y: 6,
+              width: 26,
+              opacity: 95,
             }
           : null,
         vectors,

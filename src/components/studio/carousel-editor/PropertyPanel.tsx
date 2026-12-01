@@ -15,6 +15,7 @@ import { Button } from "@/components/ui/button";
 import {
   FONT_OPTIONS,
   type EditableImageLayer,
+  type EditableLogoLayer,
   type EditableSlide,
   type EditableTextBlock,
   type EditableVectorShape,
@@ -30,6 +31,8 @@ export function PropertyPanel({
   onUpdateBlock,
   onUpdateImage,
   onRemoveImage,
+  onUpdateLogo,
+  onRemoveLogo,
   onUpdateVector,
   onRemoveVector,
   onAddVector,
@@ -44,6 +47,8 @@ export function PropertyPanel({
   onUpdateBlock: (id: string, patch: Partial<EditableTextBlock>) => void;
   onUpdateImage: (patch: Partial<EditableImageLayer>) => void;
   onRemoveImage: () => void;
+  onUpdateLogo: (patch: Partial<EditableLogoLayer>) => void;
+  onRemoveLogo: () => void;
   onUpdateVector: (id: string, patch: Partial<EditableVectorShape>) => void;
   onRemoveVector: (id: string) => void;
   onAddVector: (kind: VectorShapeKind) => void;
@@ -145,6 +150,57 @@ export function PropertyPanel({
           <p className="text-[11px] text-muted-foreground">
             Clique em qualquer texto, vetor ou imagem no slide para editar ou remover.
           </p>
+        </div>
+      ) : null}
+
+      {/* LOGOMARCA SELECIONADA */}
+      {selection.type === "logo" && slide.logo ? (
+        <div className="space-y-3.5 text-xs">
+          <div className="flex items-center justify-between">
+            <h3 className="font-semibold uppercase tracking-wider text-muted-foreground">
+              Logomarca
+            </h3>
+            <Button
+              type="button"
+              size="icon"
+              variant="ghost"
+              className="size-7 text-destructive"
+              title="Remover logomarca deste slide"
+              onClick={onRemoveLogo}
+            >
+              <Trash2 className="size-3.5" aria-hidden="true" />
+            </Button>
+          </div>
+
+          <label className="block space-y-1">
+            <span className="flex justify-between font-medium text-foreground">
+              <span>Tamanho</span>
+              <span className="font-mono text-muted-foreground">{slide.logo.width}%</span>
+            </span>
+            <input
+              type="range"
+              min={10}
+              max={48}
+              value={slide.logo.width}
+              onChange={(e) => onUpdateLogo({ width: Number(e.target.value) })}
+              className="w-full accent-brand-signal"
+            />
+          </label>
+
+          <label className="block space-y-1">
+            <span className="flex justify-between font-medium text-foreground">
+              <span>Opacidade</span>
+              <span className="font-mono text-muted-foreground">{slide.logo.opacity}%</span>
+            </span>
+            <input
+              type="range"
+              min={15}
+              max={100}
+              value={slide.logo.opacity}
+              onChange={(e) => onUpdateLogo({ opacity: Number(e.target.value) })}
+              className="w-full accent-brand-signal"
+            />
+          </label>
         </div>
       ) : null}
 

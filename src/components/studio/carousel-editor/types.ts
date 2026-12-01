@@ -1,11 +1,12 @@
 import type { CarouselPayload, ContentPayload, SingleCreativePayload } from "@/types/domain";
 
-export type EditorFontFamily = "sans" | "serif" | "display" | "mono";
+export type EditorFontFamily = "sans" | "serif" | "display" | "handwriting" | "mono";
 
 export const FONT_OPTIONS: { value: EditorFontFamily; label: string; css: string }[] = [
   { value: "sans", label: "Sans Editorial", css: "var(--font-geist-sans), Inter, system-ui, sans-serif" },
   { value: "serif", label: "Serif Clássica", css: "Georgia, 'Times New Roman', serif" },
   { value: "display", label: "Display Forte", css: "'Trebuchet MS', 'Arial Black', system-ui, sans-serif" },
+  { value: "handwriting", label: "Escrita à mão", css: "var(--font-handwriting), 'Caveat', 'Segoe Print', cursive" },
   { value: "mono", label: "Mono Técnico", css: "var(--font-geist-mono), ui-monospace, monospace" },
 ];
 
@@ -72,11 +73,20 @@ export interface EditableVectorShape {
   opacity: number; // 0..100
 }
 
+export interface EditableLogoLayer {
+  url: string;
+  x: number; // %
+  y: number; // %
+  width: number; // % (8..45)
+  opacity: number; // 0..100
+}
+
 export interface EditableSlide {
   id: string;
   backgroundColor: string;
   overlayOpacity: number; // 0..85
   image: EditableImageLayer | null;
+  logo?: EditableLogoLayer | null;
   vectors?: EditableVectorShape[];
   blocks: EditableTextBlock[];
 }
