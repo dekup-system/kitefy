@@ -47,7 +47,7 @@ export const slideLayoutSchema = z.enum(SLIDE_LAYOUTS);
 export const hookCandidateSchema = z.object({
   angle_type: angleTypeSchema,
   framework: frameworkSchema,
-  hook_text: wordRange(8, 15, "Gancho"),
+  hook_text: wordRange(4, 22, "Gancho"),
   rationale: z.string().min(12).max(280),
 });
 export type HookCandidateOutput = z.infer<typeof hookCandidateSchema>;
@@ -83,8 +83,8 @@ export const shortScriptKitSchema = z.object({
       )
       .min(3)
       .max(6),
-    script: wordRange(75, 170, "Corpo do roteiro (30–60s)"),
-    estimated_seconds: z.number().min(25).max(65),
+    script: wordRange(45, 240, "Corpo do roteiro (30–60s)"),
+    estimated_seconds: z.number().min(20).max(75),
   }),
   payoff: z.string().min(20).max(400),
   caption: captionSchema,
@@ -105,8 +105,8 @@ export type ShortScriptKitOutput = z.infer<typeof shortScriptKitSchema>;
 // --- Carrossel ---------------------------------------------------------------
 export const carouselSlideSchema = z.object({
   index: z.number().int().min(0),
-  title: wordRange(1, 8, "Título do slide"),
-  body: wordRange(3, 35, "Corpo do slide"),
+  title: wordRange(1, 16, "Título do slide"),
+  body: wordRange(3, 55, "Corpo do slide"),
   layout: slideLayoutSchema,
   image_url: z.string().url().optional(),
   has_ai_imagery: z.boolean().optional(),
@@ -129,8 +129,8 @@ export type CarouselOutput = z.infer<typeof carouselSchema>;
 // --- Criativo único ----------------------------------------------------------
 export const singleCreativeSchema = z.object({
   kind: z.literal("single_creative"),
-  headline: wordRange(2, 12, "Headline"),
-  subheadline: wordRange(3, 25, "Subheadline"),
+  headline: wordRange(2, 18, "Headline"),
+  subheadline: wordRange(3, 35, "Subheadline"),
   body: wordRange(10, 120, "Corpo do criativo"),
   cta: z.string().min(3).max(60),
   caption: z.object({

@@ -62,7 +62,7 @@ describe("contrato JSON para provedores sem schema nativo", () => {
 
   it("carrega os limites de palavra que o refine não expõe no JSON Schema", () => {
     const contract = buildJsonContractFor("short_script_kit");
-    expect(contract).toMatch(/entre 8 e 15 palavras/);
+    expect(contract).toMatch(/entre 4 e 22 palavras/);
   });
 
   it("carrega o limite de slides do carrossel", () => {
