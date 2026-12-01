@@ -226,13 +226,21 @@ export function buildFooter(meta: FooterMeta): string {
   return lines.join("\n");
 }
 
-export function buildContentHtml(markdownHtml: string, title: string, brandName: string): string {
+export function buildContentHtml(
+  markdownHtml: string,
+  title: string,
+  brandName: string,
+  jsonLd?: string | null,
+): string {
+  const jsonLdScript = jsonLd
+    ? `\n<script type="application/ld+json">\n${jsonLd.replace(/<\/script>/gi, "<\\/script>")}\n</script>`
+    : "";
   return `<!doctype html>
 <html lang="pt-BR">
 <head>
 <meta charset="utf-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1" />
-<title>${escapeHtml(title)}</title>
+<title>${escapeHtml(title)}</title>${jsonLdScript}
 <style>
   :root { color-scheme: light dark; }
   body { font-family: ui-sans-serif, system-ui, -apple-system, sans-serif; max-width: 46rem; margin: 3rem auto; padding: 0 1.25rem; line-height: 1.6; }
@@ -284,7 +292,7 @@ export function buildExportFile(input: BuildExportInput): ExportFile {
       return {
         fileName: `${stem}.html`,
         mimeType: "text/html; charset=utf-8",
-        buffer: Buffer.from(buildContentHtml(htmlBody, input.asset.title, input.brandName), "utf8"),
+        buffer: Buffer.from(buildContentHtml(htmlBody, input.asset.title, input.brandName, jsonLd), "utf8"),
       };
     }
     case "json":

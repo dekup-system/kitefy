@@ -742,7 +742,7 @@ export default async function StudioPage({
           >
             Revisão CONAR
           </TabsTrigger>
-          {jsonLdText ? <TabsTrigger value="jsonld">Código para Site (Schema.org)</TabsTrigger> : null}
+          {jsonLdText ? <TabsTrigger value="jsonld">Código para Google &amp; IAs</TabsTrigger> : null}
         </TabsList>
 
         <TabsContent value="conteudo" className="space-y-3">
@@ -750,28 +750,20 @@ export default async function StudioPage({
             <Card>
               <CardHeader className="flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
                 <div>
-                  <CardTitle className="text-sm">Texto pronto para copiar e baixar</CardTitle>
+                  <CardTitle className="text-sm">Texto pronto para copiar ou publicar no site</CardTitle>
                   <CardDescription className="text-xs">
-                    Copie o texto limpo ou baixe diretamente em Markdown (.MD) ou HTML (.HTML).
+                    Copie o texto em 1 clique ou baixe a página pronta em HTML (já com otimização para Google e IAs incluída).
                   </CardDescription>
                 </div>
                 <div className="flex flex-wrap items-center gap-2">
-                  <CopyButton value={cleanCopyText} label="Copiar tudo" size="sm" />
+                  <CopyButton value={cleanCopyText} label="Copiar texto completo" size="sm" />
                   {approved && asset ? (
-                    <>
-                      <Button asChild variant="outline" size="sm">
-                        <a href={`/api/assets/${asset.id}/export?format=md`}>
-                          <Download className="size-3.5" aria-hidden="true" />
-                          Baixar Markdown (.MD)
-                        </a>
-                      </Button>
-                      <Button asChild size="sm">
-                        <a href={`/api/assets/${asset.id}/export?format=html`}>
-                          <Download className="size-3.5" aria-hidden="true" />
-                          Baixar HTML
-                        </a>
-                      </Button>
-                    </>
+                    <Button asChild size="sm">
+                      <a href={`/api/assets/${asset.id}/export?format=html`}>
+                        <Download className="size-3.5" aria-hidden="true" />
+                        Baixar página pronta (HTML)
+                      </a>
+                    </Button>
                   ) : null}
                 </div>
               </CardHeader>
@@ -865,20 +857,17 @@ export default async function StudioPage({
 
         {jsonLdText ? (
           <TabsContent value="jsonld" className="space-y-3">
-            {approved && asset ? (
-              <div className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-border bg-card px-4 py-3">
-                <p className="text-xs text-muted-foreground">
-                  Cole o código abaixo no <code className="font-mono">&lt;head&gt;</code> da página ou baixe o arquivo pronto.
-                </p>
-                <Button asChild size="sm">
-                  <a href={`/api/assets/${asset.id}/export?format=jsonld`}>
-                    <Download className="size-3.5" aria-hidden="true" />
-                    Baixar Schema (.JSON-LD)
-                  </a>
-                </Button>
-              </div>
-            ) : null}
-            <CodeBlock code={jsonLdText} language="json" title="Dados estruturados Schema.org para o seu site" />
+            <div className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-border bg-card px-4 py-3">
+              <p className="text-xs text-muted-foreground">
+                Este código invisível ajuda o Google, ChatGPT e Gemini a reconhecerem seu conteúdo. Ele já vai incluído no arquivo HTML — ou copie abaixo para colar no seu site (WordPress, Wix, etc.).
+              </p>
+              <CopyButton
+                value={`<script type="application/ld+json">\n${jsonLdText}\n</script>`}
+                label="Copiar código Google & IAs"
+                size="sm"
+              />
+            </div>
+            <CodeBlock code={jsonLdText} language="json" title="Código estruturado para Google e IAs" />
           </TabsContent>
         ) : null}
       </Tabs>
