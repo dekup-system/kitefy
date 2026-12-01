@@ -52,11 +52,32 @@ export interface EditableImageLayer {
   shadowBlur: number; // 0..40
 }
 
+export type VectorShapeKind =
+  | "accent_bar"
+  | "corner_arc"
+  | "dot_grid"
+  | "editorial_frame"
+  | "diagonal_band"
+  | "glow_orb"
+  | "quote_mark";
+
+export interface EditableVectorShape {
+  id: string;
+  kind: VectorShapeKind;
+  x: number; // %
+  y: number; // %
+  width: number; // %
+  height: number; // %
+  color: string;
+  opacity: number; // 0..100
+}
+
 export interface EditableSlide {
   id: string;
   backgroundColor: string;
   overlayOpacity: number; // 0..85
   image: EditableImageLayer | null;
+  vectors?: EditableVectorShape[];
   blocks: EditableTextBlock[];
 }
 

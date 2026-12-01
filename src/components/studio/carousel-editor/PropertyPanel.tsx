@@ -17,7 +17,9 @@ import {
   type EditableImageLayer,
   type EditableSlide,
   type EditableTextBlock,
+  type EditableVectorShape,
   type EditorFontFamily,
+  type VectorShapeKind,
 } from "./types";
 import type { SelectionTarget } from "./SlideCanvas";
 
@@ -28,6 +30,9 @@ export function PropertyPanel({
   onUpdateBlock,
   onUpdateImage,
   onRemoveImage,
+  onUpdateVector,
+  onRemoveVector,
+  onAddVector,
   onAddText,
   onDuplicateBlock,
   onRemoveBlock,
@@ -39,6 +44,9 @@ export function PropertyPanel({
   onUpdateBlock: (id: string, patch: Partial<EditableTextBlock>) => void;
   onUpdateImage: (patch: Partial<EditableImageLayer>) => void;
   onRemoveImage: () => void;
+  onUpdateVector: (id: string, patch: Partial<EditableVectorShape>) => void;
+  onRemoveVector: (id: string) => void;
+  onAddVector: (kind: VectorShapeKind) => void;
   onAddText: () => void;
   onDuplicateBlock: (id: string) => void;
   onRemoveBlock: (id: string) => void;
@@ -46,11 +54,15 @@ export function PropertyPanel({
 }) {
   const selectedBlock =
     selection.type === "text" ? slide.blocks.find((b) => b.id === selection.id) ?? null : null;
+  const selectedVector =
+    selection.type === "vector"
+      ? (slide.vectors ?? []).find((v) => v.id === selection.id) ?? null
+      : null;
 
   return (
     <aside
       aria-label="Painel de propriedades"
-      className="w-full space-y-4 rounded-xl border border-border bg-card p-4 lg:w-72 lg:shrink-0 lg:overflow-y-auto"
+      className="w-full space-y-4 rounded-xl border border-border bg-card p-3.5 md:max-h-[560px] md:overflow-y-auto scrollbar-thin"
     >
       {/* NENHUM ELEMENTO SELECIONADO -> CONFIGURAÇÕES DO SLIDE */}
       {selection.type === "none" ? (
@@ -105,9 +117,111 @@ export function PropertyPanel({
             </Button>
           ) : null}
 
+          <div className="space-y-1.5">
+            <span className="text-xs font-medium text-foreground">Adicionar elemento vetorial</span>
+            <div className="grid grid-cols-2 gap-1.5">
+              {(
+                [
+                  { kind: "accent_bar", label: "+ Barra" },
+                  { kind: "dot_grid", label: "+ Grade" },
+                  { kind: "corner_arc", label: "+ Arco" },
+                  { kind: "editorial_frame", label: "+ Moldura" },
+                ] as const
+              ).map((v) => (
+                <Button
+                  key={v.kind}
+                  type="button"
+                  size="sm"
+                  variant="outline"
+                  onClick={() => onAddVector(v.kind)}
+                  className="h-7 text-[11px]"
+                >
+                  {v.label}
+                </Button>
+              ))}
+            </div>
+          </div>
+
           <p className="text-[11px] text-muted-foreground">
-            Clique em qualquer texto ou imagem no slide para editar fonte, cor, sombra ou posição.
+            Clique em qualquer texto, vetor ou imagem no slide para editar ou remover.
           </p>
+        </div>
+      ) : null}
+
+      {/* VETOR SELECIONADO */}
+      {selectedVector ? (
+        <div className="space-y-3.5 text-xs">
+          <div className="flex items-center justify-between">
+            <h3 className="font-semibold uppercase tracking-wider text-muted-foreground">
+              Elemento vetorial
+            </h3>
+            <Button
+              type="button"
+              size="icon"
+              variant="ghost"
+              className="size-7 text-destructive"
+              title="Remover vetor"
+              onClick={() => onRemoveVector(selectedVector.id)}
+            >
+              <Trash2 className="size-3.5" aria-hidden="true" />
+            </Button>
+          </div>
+
+          <label className="block space-y-1">
+            <span className="font-medium text-foreground">Cor</span>
+            <input
+              type="color"
+              value={selectedVector.color}
+              onChange={(e) => onUpdateVector(selectedVector.id, { color: e.target.value })}
+              className="h-8 w-full cursor-pointer rounded border border-border bg-transparent"
+            />
+          </label>
+
+          <label className="block space-y-1">
+            <span className="flex justify-between font-medium text-foreground">
+              <span>Opacidade</span>
+              <span className="font-mono text-muted-foreground">{selectedVector.opacity}%</span>
+            </span>
+            <input
+              type="range"
+              min={5}
+              max={100}
+              value={selectedVector.opacity}
+              onChange={(e) => onUpdateVector(selectedVector.id, { opacity: Number(e.target.value) })}
+              className="w-full accent-brand-signal"
+            />
+          </label>
+
+          <div className="grid grid-cols-2 gap-2">
+            <label className="space-y-1">
+              <span className="flex justify-between font-medium text-foreground">
+                <span>Largura</span>
+                <span className="font-mono text-muted-foreground">{selectedVector.width}%</span>
+              </span>
+              <input
+                type="range"
+                min={3}
+                max={100}
+                value={selectedVector.width}
+                onChange={(e) => onUpdateVector(selectedVector.id, { width: Number(e.target.value) })}
+                className="w-full accent-brand-signal"
+              />
+            </label>
+            <label className="space-y-1">
+              <span className="flex justify-between font-medium text-foreground">
+                <span>Altura</span>
+                <span className="font-mono text-muted-foreground">{selectedVector.height}%</span>
+              </span>
+              <input
+                type="range"
+                min={1}
+                max={100}
+                value={Math.round(selectedVector.height)}
+                onChange={(e) => onUpdateVector(selectedVector.id, { height: Number(e.target.value) })}
+                className="w-full accent-brand-signal"
+              />
+            </label>
+          </div>
         </div>
       ) : null}
 

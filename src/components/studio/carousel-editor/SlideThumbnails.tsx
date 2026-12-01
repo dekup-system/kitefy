@@ -21,15 +21,18 @@ export function SlideThumbnails({
   return (
     <aside
       aria-label="Miniaturas dos slides"
-      className="flex gap-2 overflow-x-auto pb-2 lg:w-40 lg:shrink-0 lg:flex-col lg:overflow-y-auto lg:pb-0"
+      className="flex gap-2 overflow-x-auto pb-1 md:max-h-[560px] md:w-full md:flex-col md:overflow-x-hidden md:overflow-y-auto md:pb-0 md:pr-1 scrollbar-thin"
     >
       {slides.map((slide, idx) => {
         const active = idx === activeIndex;
-        const previewTitle = slide.blocks[0]?.text.replace(/==/g, "") || `Slide ${idx + 1}`;
+        const previewTitle =
+          slide.blocks.find((b) => b.fontSize >= 20)?.text.replace(/==/g, "") ||
+          slide.blocks[0]?.text.replace(/==/g, "") ||
+          `Slide ${idx + 1}`;
         return (
           <div
             key={slide.id}
-            className={`group relative shrink-0 rounded-lg border p-1.5 transition-all lg:w-full ${
+            className={`group relative shrink-0 rounded-lg border p-1 transition-all md:w-full ${
               active
                 ? "border-brand-signal bg-brand-signal/10 ring-1 ring-brand-signal/40"
                 : "border-border bg-card hover:border-foreground/30"
@@ -38,7 +41,7 @@ export function SlideThumbnails({
             <button
               type="button"
               onClick={() => onSelect(idx)}
-              className="flex w-24 flex-col gap-1.5 text-left lg:w-full"
+              className="flex w-20 flex-col gap-1 text-left md:w-full"
             >
               <div
                 className="relative flex aspect-[4/5] w-full items-end overflow-hidden rounded-md p-2"

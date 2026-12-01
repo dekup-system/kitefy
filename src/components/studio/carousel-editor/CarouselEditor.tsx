@@ -8,13 +8,15 @@ import { SlideCanvas, type SelectionTarget } from "./SlideCanvas";
 import { PropertyPanel } from "./PropertyPanel";
 import { exportAllEditableSlidesToPng, exportEditableSlideToPng } from "./export-canvas";
 import {
-  buildInitialEditableSlides,
   createDefaultTextBlock,
   type EditableImageLayer,
   type EditableSlide,
   type EditableTextBlock,
+  type EditableVectorShape,
+  type VectorShapeKind,
 } from "./types";
-import type { ContentPayload } from "@/types/domain";
+import { composeEditorialSlidesWithDesignAgent } from "@/lib/visual/design-agent";
+import type { ContentPayload, VisualThemeId } from "@/types/domain";
 import { saveEditedSlidesAction } from "@/lib/studio/actions";
 
 export function CarouselEditor({
@@ -22,18 +24,29 @@ export function CarouselEditor({
   threadId,
   draft,
   rawBgUrls,
+  brandName,
   brandPrimary,
   brandAccent,
+  visualTheme,
 }: {
   assetId: string | null;
   threadId: string;
   draft: ContentPayload;
   rawBgUrls: (string | null)[];
+  brandName?: string;
   brandPrimary?: string;
   brandAccent?: string;
+  visualTheme?: VisualThemeId;
 }) {
   const [slides, setSlides] = useState<EditableSlide[]>(() =>
-    buildInitialEditableSlides(draft, rawBgUrls, brandPrimary, brandAccent),
+    composeEditorialSlidesWithDesignAgent({
+      draft,
+      rawBgUrls,
+      brandName,
+      brandPrimary,
+      brandAccent,
+      visualTheme,
+    }),
   );
   const [activeIndex, setActiveIndex] = useState(0);
   const [aspect, setAspect] = useState<"4:5" | "9:16">("4:5");
@@ -149,6 +162,36 @@ export function CarouselEditor({
     setSelection({ type: "none" });
   }
 
+  function handleUpdateVector(id: string, patch: Partial<EditableVectorShape>) {
+    updateActiveSlide((s) => ({
+      ...s,
+      vectors: (s.vectors ?? []).map((v) => (v.id === id ? { ...v, ...patch } : v)),
+    }));
+  }
+
+  function handleRemoveVector(id: string) {
+    updateActiveSlide((s) => ({
+      ...s,
+      vectors: (s.vectors ?? []).filter((v) => v.id !== id),
+    }));
+    setSelection({ type: "none" });
+  }
+
+  function handleAddVector(kind: VectorShapeKind) {
+    const created: EditableVectorShape = {
+      id: `vec_${Math.random().toString(36).slice(2, 9)}`,
+      kind,
+      x: kind === "editorial_frame" ? 5 : 10,
+      y: kind === "editorial_frame" ? 5 : 18,
+      width: kind === "editorial_frame" ? 90 : kind === "accent_bar" ? 18 : 24,
+      height: kind === "editorial_frame" ? 90 : kind === "accent_bar" ? 1.5 : 22,
+      color: brandAccent || "#FD3E01",
+      opacity: kind === "editorial_frame" ? 20 : 85,
+    };
+    updateActiveSlide((s) => ({ ...s, vectors: [...(s.vectors ?? []), created] }));
+    setSelection({ type: "vector", id: created.id });
+  }
+
   async function handleExportAll() {
     setExportingAll(true);
     try {
@@ -237,8 +280,8 @@ export function CarouselEditor({
         </div>
       </div>
 
-      {/* Layout 3 colunas no desktop; empilhado e enxuto no mobile */}
-      <div className="flex flex-col gap-4 lg:flex-row lg:items-stretch">
+      {/* Layout lado a lado no PC (miniaturas | canvas | propriedades); enxuto e vertical no mobile */}
+      <div className="grid gap-3 md:grid-cols-[116px_minmax(0,1fr)_272px] md:items-start">
         <SlideThumbnails
           slides={slides}
           activeIndex={activeIndex}
@@ -258,6 +301,7 @@ export function CarouselEditor({
           onSelect={setSelection}
           onUpdateBlock={handleUpdateBlock}
           onUpdateImage={handleUpdateImage}
+          onUpdateVector={handleUpdateVector}
         />
 
         <PropertyPanel
@@ -267,6 +311,9 @@ export function CarouselEditor({
           onUpdateBlock={handleUpdateBlock}
           onUpdateImage={handleUpdateImage}
           onRemoveImage={handleRemoveImage}
+          onUpdateVector={handleUpdateVector}
+          onRemoveVector={handleRemoveVector}
+          onAddVector={handleAddVector}
           onAddText={handleAddText}
           onDuplicateBlock={handleDuplicateBlock}
           onRemoveBlock={handleRemoveBlock}

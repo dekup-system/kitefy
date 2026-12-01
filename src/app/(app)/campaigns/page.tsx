@@ -29,6 +29,7 @@ import {
 import { getSessionContext, createSupabaseServerClient } from "@/lib/supabase/server";
 import { signVisualPaths } from "@/lib/agent/visual-adapter";
 import { formatDateTimeBR } from "@/lib/utils";
+import { DeleteAssetButton } from "./delete-asset-button";
 import type { AssetType, CampaignAssetRow } from "@/types/domain";
 
 export const metadata: Metadata = { title: "Biblioteca" };
@@ -420,6 +421,7 @@ export default async function CampaignsPage({
                       >
                         <Download className="size-3.5" aria-hidden="true" />
                       </Link>
+                      <DeleteAssetButton assetId={row.id} title={row.title} />
                     </div>
                   </div>
                 </div>
@@ -473,11 +475,14 @@ export default async function CampaignsPage({
                     {formatDateTimeBR(row.created_at)}
                   </TableCell>
                   <TableCell>
-                    <Button asChild variant="ghost" size="icon" aria-label={`Abrir e baixar ${row.title}`}>
-                      <Link href={`/studio/${row.thread_id}`}>
-                        <Download className="size-4" aria-hidden="true" />
-                      </Link>
-                    </Button>
+                    <div className="flex items-center justify-end gap-1.5">
+                      <Button asChild variant="ghost" size="icon" aria-label={`Abrir e baixar ${row.title}`}>
+                        <Link href={`/studio/${row.thread_id}`}>
+                          <Download className="size-4" aria-hidden="true" />
+                        </Link>
+                      </Button>
+                      <DeleteAssetButton assetId={row.id} title={row.title} />
+                    </div>
                   </TableCell>
                 </TableRow>
               ))}

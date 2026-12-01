@@ -313,3 +313,62 @@ export async function duplicateAssetAction(formData: FormData): Promise<void> {
   revalidatePath("/campaigns");
   redirect(`/studio/${newThreadId}`);
 }
+
+/**
+ * Exclui definitivamente um conteúdo da biblioteca (respeitando RLS do tenant)
+ * e limpa os arquivos visuais associados no Storage em melhor esforço.
+ */
+export async function deleteAssetAction(
+  formData: FormData,
+): Promise<{ ok: boolean; error?: string }> {
+  const session = await requireSessionContext();
+  const assetId = String(formData.get("assetId") ?? "").trim();
+  if (!assetId) return { ok: false, error: "Conteúdo inválido." };
+
+  const supabase = await createSupabaseServerClient();
+  const { data: asset } = await supabase
+    .from("campaigns_and_assets")
+    .select("id, visual_urls, content_payload")
+    .eq("id", assetId)
+    .eq("tenant_id", session.tenantId)
+    .maybeSingle<{
+      id: string;
+      visual_urls: string[] | null;
+      content_payload: Record<string, unknown> | null;
+    }>();
+
+  if (!asset) return { ok: false, error: "Conteúdo não encontrado." };
+
+  const { error } = await supabase
+    .from("campaigns_and_assets")
+    .delete()
+    .eq("id", asset.id)
+    .eq("tenant_id", session.tenantId);
+
+  if (error) return { ok: false, error: error.message };
+
+  // Limpeza best-effort no Storage privado
+  const pathsToRemove: string[] = [];
+  for (const p of asset.visual_urls ?? []) {
+    if (typeof p === "string" && p.trim()) pathsToRemove.push(p.trim());
+  }
+  const rawBgs = (asset.content_payload?._rawBgPaths ?? []) as unknown[];
+  for (const p of rawBgs) {
+    if (typeof p === "string" && p.trim()) pathsToRemove.push(p.trim());
+  }
+  if (pathsToRemove.length > 0) {
+    try {
+      const { createSupabaseAdminClient } = await import("@/lib/supabase/admin");
+      const { getServerEnv } = await import("@/lib/env");
+      const admin = createSupabaseAdminClient();
+      await admin.storage.from(getServerEnv().SUPABASE_STORAGE_BUCKET).remove(pathsToRemove);
+    } catch {
+      // Best-effort
+    }
+  }
+
+  revalidatePath("/campaigns");
+  revalidatePath("/app");
+  revalidatePath("/schedule");
+  return { ok: true };
+}

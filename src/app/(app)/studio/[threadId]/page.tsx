@@ -5,11 +5,8 @@ import {
   AlertTriangle,
   ArrowLeft,
   CheckCircle2,
-  Copy,
   Download,
-  RefreshCw,
   ShieldCheck,
-  Sparkles,
   XCircle,
 } from "lucide-react";
 import { Alert, AlertDescription } from "@/components/ui/alert";
@@ -24,12 +21,11 @@ import { readStudioRun, runBelongsToTenant } from "@/lib/agent/runner";
 import {
   applyComplianceFixAction,
   decideStudioRunAction,
-  duplicateAssetAction,
-  markAssetPostedAction,
 } from "@/lib/studio/actions";
 import { describeComplianceRule, suggestComplianceRewrite } from "@/lib/compliance/rewrite";
 import { ScheduleAssetCard } from "./schedule-asset-card";
 import { QuickFeedbackCard } from "./quick-feedback-card";
+import { AssetActionBar } from "./asset-action-bar";
 import { CarouselEditor } from "@/components/studio/carousel-editor/CarouselEditor";
 import type { AssetScheduleMeta } from "@/lib/schedule/actions";
 import type { QuickFeedbackRating } from "@/lib/telemetry/actions";
@@ -186,7 +182,7 @@ export default async function StudioPage({
 
   const brandQuery = await supabase
     .from("brand_profiles")
-    .select("id, brand_name, visual_tokens")
+    .select("id, brand_name, visual_tokens, tone_of_voice")
     .eq("tenant_id", session.tenantId)
     .order("created_at", { ascending: true })
     .limit(1)
@@ -194,12 +190,21 @@ export default async function StudioPage({
       id: string;
       brand_name: string;
       visual_tokens: { primary?: string; accent?: string } | null;
+      tone_of_voice: { visual_style_preference?: string } | null;
     }>();
 
   const brandName = brandQuery.data?.brand_name ?? "Sua marca";
   const brandId = asset?.brand_id ?? brandQuery.data?.id ?? "";
   const brandPrimary = brandQuery.data?.visual_tokens?.primary ?? "#181331";
   const brandAccent = brandQuery.data?.visual_tokens?.accent ?? "#FD3E01";
+  const brandVisualPref = brandQuery.data?.tone_of_voice?.visual_style_preference;
+  const visualTheme =
+    brandVisualPref === "editorial_classic" ||
+    brandVisualPref === "magazine_split" ||
+    brandVisualPref === "dark_impact" ||
+    brandVisualPref === "swiss_minimal"
+      ? brandVisualPref
+      : undefined;
   // Bugfix P0.5: faz fallback para asset.content_payload quando run.view.draft não estiver no checkpointer
   const draft = (run?.view.draft ?? asset?.content_payload ?? null) as ContentPayload | null;
   const hooks =
@@ -253,8 +258,15 @@ export default async function StudioPage({
   });
   const publishChecklist = buildPublishChecklist(resolvedAssetType);
 
+  const isVisualDraft = Boolean(
+    draft &&
+      (draft.kind === "typo_carousel" ||
+        draft.kind === "hybrid_carousel" ||
+        draft.kind === "single_creative"),
+  );
+
   return (
-    <div className="mx-auto max-w-4xl space-y-6">
+    <div className={`mx-auto space-y-6 ${isVisualDraft ? "max-w-6xl" : "max-w-4xl"}`}>
       <div>
         <Link
           href="/campaigns"
@@ -283,85 +295,33 @@ export default async function StudioPage({
         description={run?.view.objective ?? asset?.title ?? "Conteúdo gerado pelo estúdio."}
         actions={
           approved && asset ? (
-            <div className="flex flex-wrap items-center gap-2">
-              {draft &&
-              (draft.kind === "typo_carousel" ||
-                draft.kind === "hybrid_carousel" ||
-                draft.kind === "single_creative") ? (
-                <Button asChild size="sm">
-                  <a href="#editor-visual">
-                    <Download className="size-3.5" aria-hidden="true" />
-                    Editar e baixar PNG
-                  </a>
-                </Button>
-              ) : (
-                <Button asChild size="sm">
-                  <a
-                    href={`/api/assets/${asset.id}/export?format=${resolvedAssetType === "geo_article" ? "html" : "md"}`}
-                  >
-                    <Download className="size-3.5" aria-hidden="true" />
-                    {resolvedAssetType === "geo_article" ? "Baixar Artigo (.HTML)" : "Baixar arquivo (.MD)"}
-                  </a>
-                </Button>
-              )}
-              {jsonLdText ? (
-                <Button asChild variant="outline" size="sm">
-                  <a href={`/api/assets/${asset.id}/export?format=jsonld`}>
-                    <Download className="size-3.5" aria-hidden="true" />
-                    Baixar Schema (.JSON-LD)
-                  </a>
-                </Button>
-              ) : null}
-              <Button asChild variant="outline" size="sm">
-                <Link
-                  href={`/studio/new?brand=${encodeURIComponent(brandId)}&type=${encodeURIComponent(resolvedAssetType)}&objective=${encodeURIComponent(run?.view.objective ?? asset.title)}`}
-                >
-                  <Sparkles className="size-3.5" aria-hidden="true" />
-                  Gerar variação
-                </Link>
-              </Button>
-              <form action={duplicateAssetAction}>
-                <input type="hidden" name="assetId" value={asset.id} />
-                <Button type="submit" variant="outline" size="sm">
-                  <Copy className="size-3.5" aria-hidden="true" />
-                  Duplicar
-                </Button>
-              </form>
-              <Button asChild variant="outline" size="sm">
-                <Link
-                  href={`/studio/new?brand=${encodeURIComponent(brandId)}&type=${encodeURIComponent(resolvedAssetType)}&objective=${encodeURIComponent(run?.view.objective ?? asset.title)}`}
-                >
-                  <RefreshCw className="size-3.5" aria-hidden="true" />
-                  Regenerar
-                </Link>
-              </Button>
-              {!isExported ? (
-                <form action={markAssetPostedAction}>
-                  <input type="hidden" name="assetId" value={asset.id} />
-                  <input type="hidden" name="threadId" value={threadId} />
-                  <Button type="submit" variant="outline" size="sm">
-                    <CheckCircle2 className="size-3.5" aria-hidden="true" />
-                    Publicar
-                  </Button>
-                </form>
-              ) : null}
-            </div>
+            <AssetActionBar
+              assetId={asset.id}
+              threadId={threadId}
+              brandId={brandId}
+              assetType={resolvedAssetType}
+              objective={run?.view.objective ?? asset.title}
+              productInput={asset.title}
+              isVisual={isVisualDraft}
+              isExported={isExported}
+              hasJsonLd={Boolean(jsonLdText)}
+              creditsCost={credits}
+            />
           ) : null
         }
       />
 
-      {/* Editor Visual em camadas (imagem limpa + textos editáveis separados) */}
-      {draft &&
-      (draft.kind === "typo_carousel" ||
-        draft.kind === "hybrid_carousel" ||
-        draft.kind === "single_creative") ? (
+      {/* Editor Visual em camadas (imagem limpa + vetores do Agente de Design + textos editáveis) */}
+      {isVisualDraft && draft ? (
         <CarouselEditor
           assetId={asset?.id ?? null}
           threadId={threadId}
           draft={draft}
           rawBgUrls={rawBgUrls}
+          brandName={brandName}
           brandPrimary={brandPrimary}
           brandAccent={brandAccent}
+          visualTheme={visualTheme}
         />
       ) : null}
 

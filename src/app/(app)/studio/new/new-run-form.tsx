@@ -249,8 +249,8 @@ export function NewRunForm({
           aria-live="polite"
           className="fixed inset-0 z-50 flex flex-col items-center justify-center bg-background/90 px-5 backdrop-blur-md"
         >
-          <div className="flex w-full max-w-md flex-col items-center gap-5 rounded-2xl border border-border bg-card px-6 py-7 text-center shadow-xl">
-            <div className="w-44 overflow-hidden rounded-2xl border border-border/80 bg-brand-navy shadow-sm sm:w-52">
+          <div className="flex w-full max-w-sm flex-col items-center gap-4 rounded-2xl border border-border bg-card px-6 py-6 text-center shadow-xl">
+            <div className="w-24 overflow-hidden rounded-xl border border-border/80 bg-brand-navy shadow-sm sm:w-28">
               <video
                 src="/media/kitefy-loading.mp4"
                 autoPlay

@@ -52,6 +52,68 @@ export async function exportEditableSlideToPng(
     ctx.fillRect(0, 0, width, height);
   }
 
+  // 3.5. Camadas vetoriais (Agente de Design)
+  for (const shape of slide.vectors ?? []) {
+    ctx.save();
+    ctx.globalAlpha = Math.max(0, Math.min(1, shape.opacity / 100));
+    const sx = (shape.x / 100) * width;
+    const sy = (shape.y / 100) * height;
+    const sw = (shape.width / 100) * width;
+    const sh = (shape.height / 100) * height;
+    ctx.fillStyle = shape.color;
+    ctx.strokeStyle = shape.color;
+
+    if (shape.kind === "accent_bar") {
+      roundRect(ctx, sx, sy, sw, Math.max(8, sh), 999);
+      ctx.fill();
+    } else if (shape.kind === "editorial_frame") {
+      ctx.lineWidth = 4;
+      roundRect(ctx, sx, sy, sw, sh, 16);
+      ctx.stroke();
+    } else if (shape.kind === "glow_orb") {
+      const cx = sx + sw / 2;
+      const cy = sy + sh / 2;
+      const r = Math.max(sw, sh) / 2;
+      const grad = ctx.createRadialGradient(cx, cy, r * 0.05, cx, cy, r);
+      grad.addColorStop(0, shape.color);
+      grad.addColorStop(1, "rgba(0,0,0,0)");
+      ctx.fillStyle = grad;
+      ctx.beginPath();
+      ctx.arc(cx, cy, r, 0, Math.PI * 2);
+      ctx.fill();
+    } else if (shape.kind === "corner_arc") {
+      ctx.lineWidth = 8;
+      ctx.beginPath();
+      ctx.arc(sx + sw * 0.8, sy + sh * 0.8, Math.min(sw, sh) * 0.65, 0, Math.PI * 2);
+      ctx.stroke();
+      ctx.lineWidth = 4;
+      ctx.beginPath();
+      ctx.arc(sx + sw * 0.8, sy + sh * 0.8, Math.min(sw, sh) * 0.44, 0, Math.PI * 2);
+      ctx.stroke();
+    } else if (shape.kind === "dot_grid") {
+      for (let gx = 0; gx < 5; gx += 1) {
+        for (let gy = 0; gy < 5; gy += 1) {
+          ctx.beginPath();
+          ctx.arc(sx + ((gx + 0.5) / 5) * sw, sy + ((gy + 0.5) / 5) * sh, 5, 0, Math.PI * 2);
+          ctx.fill();
+        }
+      }
+    } else if (shape.kind === "diagonal_band") {
+      ctx.beginPath();
+      ctx.moveTo(sx, sy + sh * 0.35);
+      ctx.lineTo(sx + sw, sy);
+      ctx.lineTo(sx + sw, sy + sh);
+      ctx.lineTo(sx, sy + sh);
+      ctx.closePath();
+      ctx.fill();
+    } else if (shape.kind === "quote_mark") {
+      ctx.font = `800 ${Math.round(sh * 1.1)}px Georgia, serif`;
+      ctx.textBaseline = "top";
+      ctx.fillText("“", sx, sy);
+    }
+    ctx.restore();
+  }
+
   // 4. Blocos de texto
   for (const block of slide.blocks) {
     ctx.save();

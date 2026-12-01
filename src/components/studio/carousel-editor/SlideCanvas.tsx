@@ -1,12 +1,77 @@
 "use client";
 
 import { useRef } from "react";
-import { fontCss, type EditableSlide, type EditableTextBlock } from "./types";
+import {
+  fontCss,
+  type EditableSlide,
+  type EditableTextBlock,
+  type EditableVectorShape,
+} from "./types";
 
 export type SelectionTarget =
   | { type: "none" }
   | { type: "text"; id: string }
-  | { type: "image" };
+  | { type: "image" }
+  | { type: "vector"; id: string };
+
+function renderVectorSvg(shape: EditableVectorShape) {
+  switch (shape.kind) {
+    case "accent_bar":
+      return <div className="h-full w-full rounded-full" style={{ backgroundColor: shape.color }} />;
+    case "editorial_frame":
+      return (
+        <div
+          className="h-full w-full rounded-lg border-2"
+          style={{ borderColor: shape.color }}
+        />
+      );
+    case "glow_orb":
+      return (
+        <div
+          className="h-full w-full rounded-full blur-2xl"
+          style={{ backgroundColor: shape.color }}
+        />
+      );
+    case "corner_arc":
+      return (
+        <svg viewBox="0 0 100 100" className="h-full w-full" preserveAspectRatio="none">
+          <circle cx="80" cy="80" r="68" fill="none" stroke={shape.color} strokeWidth="6" />
+          <circle cx="80" cy="80" r="46" fill="none" stroke={shape.color} strokeWidth="2.5" />
+        </svg>
+      );
+    case "dot_grid":
+      return (
+        <svg viewBox="0 0 80 80" className="h-full w-full">
+          {[10, 26, 42, 58, 74].map((cx) =>
+            [10, 26, 42, 58, 74].map((cy) => (
+              <circle key={`${cx}-${cy}`} cx={cx} cy={cy} r="2.6" fill={shape.color} />
+            )),
+          )}
+        </svg>
+      );
+    case "diagonal_band":
+      return (
+        <svg viewBox="0 0 100 100" className="h-full w-full" preserveAspectRatio="none">
+          <polygon points="0,35 100,0 100,100 0,100" fill={shape.color} />
+        </svg>
+      );
+    case "quote_mark":
+      return (
+        <svg viewBox="0 0 64 48" className="h-full w-full">
+          <text
+            x="0"
+            y="44"
+            fontSize="58"
+            fontWeight="800"
+            fontFamily="Georgia, serif"
+            fill={shape.color}
+          >
+            “
+          </text>
+        </svg>
+      );
+  }
+}
 
 function renderHighlightedText(text: string, highlightColor: string) {
   const parts = text.split(/(==.+?==)/g);
@@ -33,6 +98,7 @@ export function SlideCanvas({
   onSelect,
   onUpdateBlock,
   onUpdateImage,
+  onUpdateVector,
 }: {
   slide: EditableSlide;
   aspect: "4:5" | "9:16";
@@ -40,8 +106,35 @@ export function SlideCanvas({
   onSelect: (target: SelectionTarget) => void;
   onUpdateBlock: (id: string, patch: Partial<EditableTextBlock>) => void;
   onUpdateImage: (patch: Partial<NonNullable<EditableSlide["image"]>>) => void;
+  onUpdateVector: (id: string, patch: Partial<EditableVectorShape>) => void;
 }) {
   const containerRef = useRef<HTMLDivElement | null>(null);
+
+  function startDragVector(e: React.PointerEvent, shape: EditableVectorShape) {
+    e.stopPropagation();
+    onSelect({ type: "vector", id: shape.id });
+    const rect = containerRef.current?.getBoundingClientRect();
+    if (!rect) return;
+    const startX = e.clientX;
+    const startY = e.clientY;
+    const origX = shape.x;
+    const origY = shape.y;
+
+    const onMove = (ev: PointerEvent) => {
+      const dx = ((ev.clientX - startX) / rect.width) * 100;
+      const dy = ((ev.clientY - startY) / rect.height) * 100;
+      onUpdateVector(shape.id, {
+        x: Math.round(Math.max(-30, Math.min(95, origX + dx))),
+        y: Math.round(Math.max(-30, Math.min(95, origY + dy))),
+      });
+    };
+    const onUp = () => {
+      window.removeEventListener("pointermove", onMove);
+      window.removeEventListener("pointerup", onUp);
+    };
+    window.addEventListener("pointermove", onMove);
+    window.addEventListener("pointerup", onUp);
+  }
 
   function startDragBlock(e: React.PointerEvent, block: EditableTextBlock) {
     e.stopPropagation();
@@ -97,12 +190,14 @@ export function SlideCanvas({
   }
 
   return (
-    <div className="flex flex-1 items-center justify-center rounded-xl border border-border bg-muted/30 p-3 sm:p-6">
+    <div className="flex items-center justify-center rounded-xl border border-border bg-muted/30 p-2.5 sm:p-4">
       <div
         ref={containerRef}
         onClick={() => onSelect({ type: "none" })}
-        className={`relative w-full overflow-hidden rounded-xl shadow-xl select-none ${
-          aspect === "9:16" ? "max-w-[320px] aspect-[9/16]" : "max-w-[440px] aspect-[4/5]"
+        className={`relative w-full overflow-hidden rounded-xl shadow-lg select-none ${
+          aspect === "9:16"
+            ? "max-w-[270px] aspect-[9/16]"
+            : "max-w-[320px] sm:max-w-[390px] aspect-[4/5]"
         }`}
         style={{ backgroundColor: slide.backgroundColor }}
       >
@@ -144,6 +239,33 @@ export function SlideCanvas({
             style={{ backgroundColor: `rgba(15, 11, 34, ${slide.overlayOpacity / 100})` }}
           />
         ) : null}
+
+        {/* Camadas vetoriais SVG (Agente de Design) — clicáveis, arrastáveis e deletáveis */}
+        {(slide.vectors ?? []).map((shape) => {
+          const isSelected = selection.type === "vector" && selection.id === shape.id;
+          return (
+            <div
+              key={shape.id}
+              onPointerDown={(e) => startDragVector(e, shape)}
+              onClick={(e) => {
+                e.stopPropagation();
+                onSelect({ type: "vector", id: shape.id });
+              }}
+              className={`absolute cursor-move ${
+                isSelected ? "ring-2 ring-brand-signal" : "hover:ring-1 hover:ring-brand-signal/50"
+              }`}
+              style={{
+                left: `${shape.x}%`,
+                top: `${shape.y}%`,
+                width: `${shape.width}%`,
+                height: `${shape.height}%`,
+                opacity: shape.opacity / 100,
+              }}
+            >
+              {renderVectorSvg(shape)}
+            </div>
+          );
+        })}
 
         {/* Blocos de texto arrastáveis */}
         {slide.blocks.map((block) => {
