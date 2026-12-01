@@ -308,19 +308,20 @@ export function composeEditorialSlidesWithDesignAgent(input: {
       const subFg = isDarkSlide || isDarkHex(bg) ? "#E8E5F2" : "#3E3A54";
       const slideNum = String(idx + 1).padStart(2, "0");
 
-      const align: "left" | "center" =
-        isCover && niche.coverAlign === "center"
-          ? "center"
-          : isQuote && !cleanImgUrl
-            ? "center"
-            : "left";
+      const isData = slide.layout === "data";
+      const isElevatedPoint = !isCover && !isCta && !isQuote && !isData && !cleanImgUrl && idx % 2 === 0;
 
-      // Posicionamento editorial direto (sem redução automática agressiva de fontes)
-      const barY = cleanImgUrl ? 42 : 21;
-      const titleY = cleanImgUrl ? 46 : 26;
-      const bodyY = cleanImgUrl ? 69 : 54;
-      const titleFontSize = isCover ? 29 : isQuote ? 25 : 24;
-      const bodyFontSize = 15.5;
+      const align: "left" | "center" =
+        (isCover && niche.coverAlign === "center") || (isQuote && !cleanImgUrl)
+          ? "center"
+          : "left";
+
+      // Composições estruturais distintas por papel narrativo do slide (cover, data, quote, point, cta)
+      const barY = cleanImgUrl ? 42 : isQuote ? 24 : isData ? 18 : 21;
+      const titleY = cleanImgUrl ? 46 : isQuote ? 31 : isData ? 23 : 26;
+      const bodyY = cleanImgUrl ? 69 : isQuote ? 60 : isData ? 56 : isCta ? 51 : 54;
+      const titleFontSize = isCover ? 29 : isQuote ? 25 : isData ? 25 : 24;
+      const bodyFontSize = isQuote ? 14.5 : 15.5;
 
       const vectors = buildNicheVectorComposition({
         slideIndex: idx,
@@ -340,6 +341,19 @@ export function composeEditorialSlidesWithDesignAgent(input: {
       const logoOnLeft = isCover;
       const tagX = logoUrl && logoOnLeft ? 64 : 8;
       const tagAlign: "left" | "right" = logoUrl && logoOnLeft ? "right" : "left";
+
+      const titleBoxBg =
+        isData && !cleanImgUrl
+          ? isDarkSlide
+            ? "rgba(255,255,255,0.10)"
+            : "#FFFFFF"
+          : "";
+      const bodyBoxBg =
+        isElevatedPoint
+          ? isDarkSlide
+            ? "rgba(255,255,255,0.08)"
+            : "#FFFFFF"
+          : "";
 
       const blocks: EditableTextBlock[] = [
         createDefaultTextBlock({
@@ -375,6 +389,10 @@ export function composeEditorialSlidesWithDesignAgent(input: {
           lineHeight: 1.18,
           color: cleanImgUrl ? "#FFFFFF" : fg,
           highlightColor: accent,
+          backgroundColor: titleBoxBg,
+          borderWidth: titleBoxBg ? 1 : 0,
+          borderColor: isDarkSlide ? "rgba(255,255,255,0.22)" : `${accent}55`,
+          borderRadius: titleBoxBg ? 12 : 8,
           shadowIntensity: cleanImgUrl ? 68 : isDarkSlide ? 24 : 0,
           shadowY: 2,
           shadowBlur: cleanImgUrl ? 12 : 5,
@@ -392,9 +410,34 @@ export function composeEditorialSlidesWithDesignAgent(input: {
           lineHeight: 1.42,
           color: cleanImgUrl ? "#F6F5FB" : subFg,
           highlightColor: accent,
+          backgroundColor: bodyBoxBg,
+          borderWidth: bodyBoxBg ? 1 : 0,
+          borderColor: isDarkSlide ? "rgba(255,255,255,0.18)" : `${primary}22`,
+          borderRadius: bodyBoxBg ? 12 : 8,
           shadowIntensity: cleanImgUrl ? 50 : 0,
         }),
       ];
+
+      // Slide final (CTA): botão visual de chamada para ação (editável em camada)
+      if (isCta && !cleanImgUrl) {
+        blocks.push(
+          createDefaultTextBlock({
+            id: `s${idx}_cta_pill`,
+            text: brandLabel ? `Fale com ${brandLabel} →` : "Salve e envie uma mensagem →",
+            x: 8,
+            y: 78,
+            width: 68,
+            fontFamily: niche.bodyFont,
+            fontSize: 13.5,
+            fontWeight: 700,
+            align: "center",
+            color: "#FFFFFF",
+            backgroundColor: accent,
+            borderRadius: 10,
+            shadowIntensity: 25,
+          }),
+        );
+      }
 
       if (brandLabel && idx > 0 && !logoUrl) {
         blocks.push(

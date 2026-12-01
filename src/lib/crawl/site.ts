@@ -60,6 +60,10 @@ export interface SiteCrawlResult {
   topics: string[];
   facts: { claim: string; source_url: string }[];
   json_ld_types: string[];
+  /** Cores hex reais detectadas no HTML/CSS do site (theme-color + variáveis CSS). */
+  brand_colors?: string[];
+  /** Trechos limpos das páginas prontos para indexação automática no RAG (`knowledge_chunks`). */
+  rag_excerpts?: string[];
   blocked_by_robots: boolean;
   warnings: string[];
 }
@@ -295,6 +299,38 @@ export interface SiteProfile {
   links: string[];
   text: string;
   paragraphs: string[];
+  themeColors?: string[];
+}
+
+function extractBrandHexColors(html: string): string[] {
+  const found: string[] = [];
+  const pushHex = (raw: string) => {
+    const clean = raw.trim().toLowerCase();
+    if (!/^#[0-9a-f]{6}$/.test(clean)) return;
+    // Ignora preto puro, branco puro e cinzas muito claros/escuros neutros de UI
+    const r = parseInt(clean.slice(1, 3), 16);
+    const g = parseInt(clean.slice(3, 5), 16);
+    const b = parseInt(clean.slice(5, 7), 16);
+    const max = Math.max(r, g, b);
+    const min = Math.min(r, g, b);
+    if (max > 245 && min > 245) return; // branco
+    if (max < 12 && min < 12) return; // preto puro
+    if (!found.includes(clean)) found.push(clean);
+  };
+
+  // 1. <meta name="theme-color"> tem prioridade máxima
+  const themeMeta =
+    firstMatch(html, /<meta[^>]+name=["']theme-color["'][^>]+content=["']([^"']+)["']/i) ||
+    firstMatch(html, /<meta[^>]+content=["']([^"']+)["'][^>]+name=["']theme-color["']/i);
+  if (themeMeta) pushHex(themeMeta);
+
+  // 2. Variáveis CSS explícitas de marca (--primary, --brand, --accent, --main)
+  for (const m of html.matchAll(/--(?:brand|primary|accent|main|theme)[a-z0-9-]*\s*:\s*(#[0-9a-fA-F]{6})\b/gi)) {
+    if (m[1]) pushHex(m[1]);
+    if (found.length >= 4) break;
+  }
+
+  return found.slice(0, 4);
 }
 
 export function extractSiteProfile(html: string, pageUrl: string): SiteProfile {
@@ -348,6 +384,7 @@ export function extractSiteProfile(html: string, pageUrl: string): SiteProfile {
     links: unique(links).slice(0, 200),
     text: textOf(html),
     paragraphs: unique(paragraphs).slice(0, 120),
+    themeColors: extractBrandHexColors(html),
   };
 }
 
@@ -663,6 +700,12 @@ export async function crawlBrandSite(
     }
   }
 
+  const ragExcerpts = unique(
+    (homeProfile?.paragraphs ?? [])
+      .filter((p) => p.length >= 50 && p.length <= 420 && !SOCIAL_LOGIN_BOILERPLATE.test(p))
+      .slice(0, 6),
+  );
+
   return {
     source_url: entry.toString(),
     pages: pages.map(({ links: _links, ...rest }) => rest),
@@ -671,6 +714,8 @@ export async function crawlBrandSite(
     topics: cleanedTopics,
     facts: cleanedFacts,
     json_ld_types: unique(pages.flatMap((page) => page.jsonLdTypes)),
+    brand_colors: homeProfile?.themeColors ?? [],
+    rag_excerpts: ragExcerpts,
     blocked_by_robots: blockedByRobots,
     warnings,
   };

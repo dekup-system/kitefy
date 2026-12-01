@@ -1,7 +1,12 @@
-import type { EntityFact, ToneOfVoice, VisualTokens } from "@/types/domain";
+import { generateText } from "ai";
+import type { AbepClass, EntityFact, ToneOfVoice, VisualTokens } from "@/types/domain";
 import { inferBrandSeed } from "@/lib/ai/mock-generator";
+import { getServerEnv, isMockMode } from "@/lib/env";
+import { getLanguageModel } from "@/lib/ai/models";
+import { parseJsonObject } from "@/lib/ai/generate";
 import { searchWithCache } from "@/lib/serp/client";
 import { crawlBrandSite, type SiteCrawlResult } from "@/lib/crawl/site";
+import { resolveNicheArtDirection } from "@/lib/visual/niche-design-intelligence";
 import { createLogger } from "@/lib/logger";
 
 /**
@@ -33,6 +38,8 @@ export interface BrandDraft {
     json_ld_types: string[];
     blocked_by_robots: boolean;
   } | null;
+  /** Trechos limpos prontos para indexação automática no RAG (`knowledge_chunks`). */
+  rag_chunks?: string[];
 }
 
 export interface NicheTemplate {
@@ -341,31 +348,162 @@ export async function extractBrandDraft(
     needsReview.push("Estilo de voz configurado automaticamente. Você pode personalizar cores e fatos quando quiser.");
   }
 
+  const nicheArt = resolveNicheArtDirection(
+    `${brandName} ${template?.label ?? ""} ${input} ${icp} ${(site?.topics ?? []).join(" ")}`,
+  );
+
+  let finalTone: ToneOfVoice = template?.tone
+    ? { ...template.tone }
+    : {
+        archetype: "especialista acessível",
+        descriptors: ["direto", "concreto"],
+        avoid: ["promessa absoluta", "superlativo sem prova"],
+        reading_level: "ensino médio",
+        exemplars: [],
+      };
+
+  // Enriquecimento real com LLM no onboarding (quando não está em modo mock):
+  // sintetiza DNA completo (UVP, Tese Contrária, Objeções, JTBD, ABEP, Tom de Voz e Região)
+  // a partir da URL lida, da descrição do negócio e das dúvidas reais do Google.
+  if (!isMockMode()) {
+    try {
+      const model = getLanguageModel(getServerEnv().MODEL_ROUTER);
+      const aiRes = await generateText({
+        model,
+        temperature: 0.35,
+        maxOutputTokens: 950,
+        system: [
+          "Você é um estrategista sênior de branding e posicionamento no Brasil.",
+          "Com base nos dados reais observados da marca (descrição, site e buscas), gere um DNA estratégico concreto e específico — NUNCA genérico.",
+          "Responda APENAS com JSON válido neste formato exato:",
+          `{"icp_description":"descrição objetiva do público ideal (60-220 chars)","uvp":"proposta única de valor concreta","contrarian_thesis":"tese contrária ao senso comum do nicho","key_objections":["objeção 1","objeção 2","objeção 3"],"abep_class":"B1","jtbd_functional":"tarefa prática que o cliente quer resolver","jtbd_emotional":"alívio ou segurança emocional buscada","archetype":"arquétipo de voz","descriptors":["adj1","adj2","adj3"],"avoid":["evitar1","evitar2"],"exemplars":["frase modelo 1 no tom da marca","frase modelo 2"],"target_region":"cidade/estado se mencionado ou Brasil"}`,
+          "Valores válidos para abep_class: A, B1, B2, C1, C2, DE, misto.",
+        ].join("\n"),
+        prompt: [
+          `Entrada do usuário: ${input}`,
+          `Nome detectado: ${brandName}`,
+          `Nicho / direção editorial: ${nicheArt.label}`,
+          site?.description ? `Descrição do site: ${site.description}` : "",
+          site?.topics?.length ? `Tópicos do site: ${site.topics.join(" | ")}` : "",
+          facts.length ? `Fatos observados: ${facts.map((f) => f.claim).join(" ; ")}` : "",
+          icp ? `Contexto inicial / buscas PAA: ${icp}` : "",
+        ]
+          .filter(Boolean)
+          .join("\n"),
+      });
+
+      const parsedAi = parseJsonObject(aiRes.text) as Partial<{
+        icp_description: string;
+        uvp: string;
+        contrarian_thesis: string;
+        key_objections: string[];
+        abep_class: AbepClass;
+        jtbd_functional: string;
+        jtbd_emotional: string;
+        archetype: string;
+        descriptors: string[];
+        avoid: string[];
+        exemplars: string[];
+        target_region: string;
+      }>;
+
+      if (typeof parsedAi.icp_description === "string" && parsedAi.icp_description.length >= 25) {
+        icp = parsedAi.icp_description.trim();
+      }
+      const validAbep: AbepClass[] = ["A", "B1", "B2", "C1", "C2", "DE", "misto"];
+      const abep = parsedAi.abep_class && validAbep.includes(parsedAi.abep_class) ? parsedAi.abep_class : "misto";
+
+      finalTone = {
+        ...finalTone,
+        archetype: parsedAi.archetype?.trim() || finalTone.archetype,
+        descriptors:
+          Array.isArray(parsedAi.descriptors) && parsedAi.descriptors.length > 0
+            ? parsedAi.descriptors.slice(0, 4)
+            : finalTone.descriptors,
+        avoid:
+          Array.isArray(parsedAi.avoid) && parsedAi.avoid.length > 0
+            ? parsedAi.avoid.slice(0, 4)
+            : finalTone.avoid,
+        exemplars:
+          Array.isArray(parsedAi.exemplars) && parsedAi.exemplars.length > 0
+            ? parsedAi.exemplars.slice(0, 3)
+            : finalTone.exemplars,
+        uvp: parsedAi.uvp?.trim() || undefined,
+        contrarian_thesis: parsedAi.contrarian_thesis?.trim() || undefined,
+        objections:
+          Array.isArray(parsedAi.key_objections) && parsedAi.key_objections.length > 0
+            ? parsedAi.key_objections.slice(0, 4)
+            : undefined,
+        abep_class: abep,
+        jtbd_functional: parsedAi.jtbd_functional?.trim() || undefined,
+        jtbd_emotional: parsedAi.jtbd_emotional?.trim() || undefined,
+        target_regions:
+          parsedAi.target_region && parsedAi.target_region.trim().length >= 2
+            ? [parsedAi.target_region.trim()]
+            : ["Todo o Brasil"],
+      };
+    } catch (err) {
+      log.warn("Síntese IA do onboarding indisponível; seguindo com extração determinística", {
+        message: err instanceof Error ? err.message : String(err),
+      });
+    }
+  }
+
+  // Paleta real: 1) cores extraídas do HTML/CSS do site; 2) template clicado; 3) paleta editorial do nicho
+  const siteColors = site?.brand_colors ?? [];
+  const visualTokens: VisualTokens =
+    siteColors.length > 0
+      ? {
+          primary: siteColors[0]!,
+          secondary: nicheArt.defaultLightSurface,
+          accent: siteColors[1] ?? nicheArt.defaultAccent,
+          background: nicheArt.defaultLightSurface,
+          foreground: "#17171a",
+          theme: "light",
+          radius: 12,
+        }
+      : template?.visual_tokens ?? {
+          primary: nicheArt.defaultDarkSurface,
+          secondary: nicheArt.defaultLightSurface,
+          accent: nicheArt.defaultAccent,
+          background: nicheArt.defaultLightSurface,
+          foreground: "#17171a",
+          theme: "light",
+          radius: 12,
+        };
+
+  // Monta trechos iniciais para indexação automática no RAG (`knowledge_chunks`)
+  const ragChunks: string[] = [];
+  if (finalTone.uvp || finalTone.contrarian_thesis) {
+    ragChunks.push(
+      [
+        `DNA da marca ${brandName}: ${icp}`,
+        finalTone.uvp ? `Proposta única de valor (UVP): ${finalTone.uvp}` : "",
+        finalTone.contrarian_thesis ? `Tese contrária: ${finalTone.contrarian_thesis}` : "",
+        finalTone.objections?.length
+          ? `Principais objeções do público: ${finalTone.objections.join(" | ")}`
+          : "",
+      ]
+        .filter(Boolean)
+        .join("\n"),
+    );
+  }
+  for (const excerpt of site?.rag_excerpts ?? []) {
+    if (ragChunks.length < 6) ragChunks.push(excerpt);
+  }
+
   return {
     brand_name: brandName,
     website_url: seed.website_url,
     icp_description: icp,
-    tone_of_voice: template?.tone ?? {
-      archetype: "especialista acessível",
-      descriptors: ["direto", "concreto"],
-      avoid: ["promessa absoluta", "superlativo sem prova"],
-      reading_level: "ensino médio",
-      exemplars: [],
-    },
-    visual_tokens: template?.visual_tokens ?? {
-      primary: "#1f1f23",
-      secondary: "#f2f2f4",
-      accent: "#3f3f46",
-      background: "#fdfdfd",
-      foreground: "#17171a",
-      theme: "light",
-      radius: 12,
-    },
+    tone_of_voice: finalTone,
+    visual_tokens: visualTokens,
     entity_facts: facts,
     niche: template?.id ?? seed.niche,
     confidence,
     needs_review: needsReview,
     site_analysis: siteAnalysis,
+    rag_chunks: ragChunks,
   };
 }
 

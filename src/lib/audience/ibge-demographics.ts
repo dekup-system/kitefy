@@ -181,13 +181,40 @@ export async function fetchIbgeDemographics(regionQuery?: string | null): Promis
         if (found) {
           const ufSigla = found.microrregiao?.mesorregiao?.UF?.sigla ?? localMatch?.uf ?? "BR";
           const stateStats = IBGE_STATES[ufSigla] ?? BRAZIL_TOTAL;
+
+          // Consulta ao vivo na API SIDRA/Agregados do IBGE (Censo 2022 — tabela 4714, variável 93)
+          // para obter a população REAL do município informado (fallback seguro para o estado).
+          let cityPopulation = stateStats.population;
+          let usedCityCenso = false;
+          try {
+            const sidraRes = await fetch(
+              `https://servicodados.ibge.gov.br/api/v3/agregados/4714/periodos/2022/variaveis/93?localidades=N6[${found.id}]`,
+              { signal: controller.signal },
+            );
+            if (sidraRes.ok) {
+              const sidraJson = (await sidraRes.json()) as {
+                resultados?: { series?: { serie?: Record<string, string> }[] }[];
+              }[];
+              const rawPop = sidraJson?.[0]?.resultados?.[0]?.series?.[0]?.serie?.["2022"];
+              const parsedPop = rawPop ? Number.parseInt(rawPop.replace(/\D/g, ""), 10) : NaN;
+              if (Number.isFinite(parsedPop) && parsedPop > 500) {
+                cityPopulation = parsedPop;
+                usedCityCenso = true;
+              }
+            }
+          } catch {
+            // Mantém fallback estadual em caso de timeout
+          }
+
           return {
             regionLabel: `${found.nome} (${ufSigla})`,
             uf: ufSigla,
-            population: stateStats.population,
+            population: cityPopulation,
             perCapitaIncomeBrl: stateStats.perCapitaIncomeBrl,
             dominantAbepClasses: stateStats.dominantAbep,
-            source: `IBGE Localidades (Município #${found.id}) + Censo 2022 / PNAD Contínua (${ufSigla})`,
+            source: usedCityCenso
+              ? `IBGE SIDRA Censo 2022 (Município #${found.id}: ${found.nome}/${ufSigla}) + PNAD Contínua (${ufSigla})`
+              : `IBGE Localidades (Município #${found.id}) + Censo 2022 / PNAD Contínua (${ufSigla})`,
             fetchedLive: true,
           };
         }

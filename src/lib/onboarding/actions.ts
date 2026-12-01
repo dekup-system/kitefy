@@ -8,6 +8,7 @@ import { createSupabaseServerClient, requireSessionContext } from "@/lib/supabas
 import { createSupabaseAdminClient } from "@/lib/supabase/admin";
 import { extractBrandDraft } from "@/lib/onboarding/extract";
 import { generateBrandAudienceStudy } from "@/lib/audience/persona-generator";
+import { embedOne, toPgVector } from "@/lib/ai/embeddings";
 import { CREDIT_COSTS, PLANS } from "@/lib/pricing";
 import { VALID_REGION_IDS } from "@/lib/brand/regions";
 import { createLogger } from "@/lib/logger";
@@ -106,8 +107,56 @@ export async function createBrandFromOnboardingAction(
     return { error: "Não foi possível salvar a marca agora. Seus créditos foram estornados automaticamente." };
   }
 
+  const brandId = inserted.data.id;
+
+  // Enriquecimento automático no Minuto 1 (best-effort em paralelo):
+  // 1) Indexa trechos do site e DNA da marca em `knowledge_chunks` (RAG vetorial pronto!)
+  // 2) Gera Estudo de Público + 3 Personas com IBGE/ABEP e grava em `tone_of_voice.audience_study`
+  const chunksToIndex = (draft.rag_chunks ?? []).filter((c) => c.trim().length >= 24).slice(0, 6);
+  await Promise.allSettled([
+    (async () => {
+      if (chunksToIndex.length === 0) return;
+      const rows = await Promise.all(
+        chunksToIndex.map(async (chunkText) => {
+          const emb = await embedOne(chunkText);
+          return {
+            tenant_id: session.tenantId,
+            brand_id: brandId,
+            source_type: "brand_doc" as const,
+            content: chunkText,
+            embedding: toPgVector(emb),
+            metadata: { origin: "onboarding_auto" },
+          };
+        }),
+      );
+      await supabase.from("knowledge_chunks").insert(rows);
+    })(),
+    (async () => {
+      const study = await generateBrandAudienceStudy({
+        brandName: draft.brand_name,
+        websiteUrl: draft.website_url,
+        icpDescription: draft.icp_description,
+        region: draft.tone_of_voice.target_regions?.[0] ?? "Brasil",
+        abepClass: draft.tone_of_voice.abep_class ?? "misto",
+        entityFacts: draft.entity_facts,
+        knowledgeHighlights: chunksToIndex.slice(0, 3),
+      });
+      await supabase
+        .from("brand_profiles")
+        .update({
+          tone_of_voice: {
+            ...draft.tone_of_voice,
+            audience_study: study,
+          },
+        })
+        .eq("id", brandId)
+        .eq("tenant_id", session.tenantId);
+    })(),
+  ]);
+
   revalidatePath("/app");
   revalidatePath("/onboarding");
+  revalidatePath("/settings/brand");
 
   const site = draft.site_analysis;
   const siteSummary =

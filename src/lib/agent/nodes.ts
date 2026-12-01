@@ -172,7 +172,15 @@ export async function brandContextNode(
 // ---------------------------------------------------------------------------
 
 export function shouldResearch(state: OrganicStudioStateType): "research" | "bandit" {
-  if (state.assetType === "geo_article" || state.researchEnabled) return "research";
+  if (
+    state.assetType === "geo_article" ||
+    state.assetType === "typo_carousel" ||
+    state.assetType === "hybrid_carousel" ||
+    state.assetType === "short_script_kit" ||
+    state.researchEnabled
+  ) {
+    return "research";
+  }
   return "bandit";
 }
 
