@@ -111,6 +111,17 @@ export async function unscheduleAssetAction(formData: FormData): Promise<void> {
   if (!assetId) return;
 
   const supabase = await createSupabaseServerClient();
+  if (threadId.startsWith("planner-slot-")) {
+    await supabase
+      .from("campaigns_and_assets")
+      .delete()
+      .eq("id", assetId)
+      .eq("tenant_id", session.tenantId);
+
+    revalidatePath("/schedule");
+    return;
+  }
+
   const { data: asset } = await supabase
     .from("campaigns_and_assets")
     .select("id, content_payload")

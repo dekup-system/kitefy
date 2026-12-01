@@ -103,6 +103,7 @@ export default async function CampaignsPage({
     .from("campaigns_and_assets")
     .select("id, brand_id, title, asset_type, status, created_at, thread_id, credits_charged, has_ai_imagery, visual_urls")
     .eq("tenant_id", session.tenantId)
+    .not("thread_id", "like", "planner-slot-%")
     .order(SORTABLE[sortKey], { ascending })
     .limit(100);
 

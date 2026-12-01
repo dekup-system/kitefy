@@ -4,6 +4,7 @@ import { redirect } from "next/navigation";
 import { Check, CheckCircle2, Download, Globe, SearchCheck, TriangleAlert } from "lucide-react";
 import { GoogleTokenForm } from "./google-token-form";
 import { GeoVisibilityCard } from "./geo-visibility-card";
+import { listGeoVisibilityHistory, type SavedGeoSnapshot } from "@/lib/planner/history";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
@@ -101,6 +102,10 @@ export default async function GooglePackPage({
     latestArticles = (latestQuery.data ?? []) as { title: string }[];
   }
 
+  const geoHistory: SavedGeoSnapshot[] = selected
+    ? await listGeoVisibilityHistory(supabase, session.tenantId, selected.id, 10)
+    : [];
+
   return (
     <div className="mx-auto max-w-4xl space-y-6">
       <PageHeader
@@ -162,6 +167,7 @@ export default async function GooglePackPage({
                 `como escolher serviços de ${selected.brand_name}`,
                 `quanto custa contratar ${selected.brand_name}`,
               ]}
+              initialHistory={geoHistory}
             />
           ) : null}
 

@@ -2,29 +2,52 @@
 
 import { useState } from "react";
 import Link from "next/link";
-import { ArrowRight, CheckCircle2, Loader2, Radar, XCircle } from "lucide-react";
+import { ArrowRight, CheckCircle2, History, Loader2, Radar, TrendingUp, XCircle } from "lucide-react";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import type { GeoVisibilityReport } from "@/app/api/geo/visibility/route";
+import type { SavedGeoSnapshot } from "@/lib/planner/history";
+
+function formatShortDate(iso: string): string {
+  const dt = new Date(iso);
+  if (Number.isNaN(dt.getTime())) return "";
+  return dt.toLocaleDateString("pt-BR", { day: "2-digit", month: "2-digit", year: "2-digit" });
+}
 
 export function GeoVisibilityCard({
   brandId,
   brandName,
   defaultQueries,
+  initialHistory = [],
 }: {
   brandId: string;
   brandName: string;
   defaultQueries: [string, string, string];
+  initialHistory?: SavedGeoSnapshot[];
 }) {
-  const [q1, setQ1] = useState(defaultQueries[0]);
-  const [q2, setQ2] = useState(defaultQueries[1]);
-  const [q3, setQ3] = useState(defaultQueries[2]);
+  const [history, setHistory] = useState<SavedGeoSnapshot[]>(initialHistory);
+  const [selectedId, setSelectedId] = useState<string | null>(initialHistory[0]?.id ?? null);
+
+  const latestQueries = initialHistory[0]?.queries;
+  const [q1, setQ1] = useState(latestQueries?.[0] || defaultQueries[0]);
+  const [q2, setQ2] = useState(latestQueries?.[1] || defaultQueries[1]);
+  const [q3, setQ3] = useState(latestQueries?.[2] || defaultQueries[2]);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const [report, setReport] = useState<GeoVisibilityReport | null>(null);
+
+  const activeSnapshot =
+    history.find((h) => h.id === selectedId) ?? history[0] ?? null;
+  const report = activeSnapshot?.report ?? null;
+
+  const previousSnapshot =
+    history.length >= 2 ? history[1] : null;
+  const scoreDelta =
+    history[0] && previousSnapshot
+      ? history[0].report.score - previousSnapshot.report.score
+      : null;
 
   async function handleRunAudit() {
     const queries = [q1, q2, q3].map((q) => q.trim()).filter((q) => q.length >= 4);
@@ -38,12 +61,25 @@ export function GeoVisibilityCard({
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ brandId, queries }),
       });
-      const data = (await res.json()) as { report?: GeoVisibilityReport; error?: string };
+      const data = (await res.json()) as {
+        id?: string | null;
+        savedAt?: string;
+        report?: GeoVisibilityReport;
+        error?: string;
+      };
       if (!res.ok || !data.report) {
         setError(data.error ?? "Não foi possível executar o radar de visibilidade.");
         return;
       }
-      setReport(data.report);
+      const nextSnap: SavedGeoSnapshot = {
+        id: data.id ?? `local-${Date.now()}`,
+        brandId,
+        queries,
+        report: data.report,
+        savedAt: data.savedAt ?? new Date().toISOString(),
+      };
+      setHistory((prev) => [nextSnap, ...prev].slice(0, 12));
+      setSelectedId(nextSnap.id);
     } catch {
       setError("Falha de conexão. Tente novamente.");
     } finally {
@@ -59,14 +95,25 @@ export function GeoVisibilityCard({
             <Radar className="size-4 text-brand-signal" aria-hidden="true" />
             Radar de Visibilidade em IAs · GEO Score (2 créditos)
           </CardTitle>
-          {report ? (
-            <Badge variant={report.score >= 60 ? "success" : "warning"} className="font-mono text-xs">
-              GEO Score: {report.score}/100
-            </Badge>
-          ) : null}
+          <div className="flex items-center gap-2">
+            {scoreDelta !== null ? (
+              <Badge
+                variant={scoreDelta >= 0 ? "success" : "warning"}
+                className="gap-1 font-mono text-[11px]"
+              >
+                <TrendingUp className="size-3" aria-hidden="true" />
+                {scoreDelta >= 0 ? `+${scoreDelta}` : scoreDelta} pts
+              </Badge>
+            ) : null}
+            {report ? (
+              <Badge variant={report.score >= 60 ? "success" : "warning"} className="font-mono text-xs">
+                GEO Score: {report.score}/100
+              </Badge>
+            ) : null}
+          </div>
         </div>
         <CardDescription>
-          Descubra se {brandName} aparece entre as fontes citadas quando clientes pesquisam no Google e em IAs — e crie Artigos GEO para conquistar a recomendação.
+          Descubra se {brandName} aparece entre as fontes citadas quando clientes pesquisam no Google e em IAs — cada medição fica salva no histórico para acompanhar sua evolução.
         </CardDescription>
       </CardHeader>
       <CardContent className="space-y-4">
@@ -91,9 +138,45 @@ export function GeoVisibilityCard({
           </Alert>
         ) : null}
 
+        {history.length > 0 ? (
+          <div className="space-y-2 rounded-xl border border-border/80 bg-muted/15 p-3">
+            <div className="flex items-center gap-1.5 text-[11px] font-semibold uppercase tracking-wide text-muted-foreground">
+              <History className="size-3.5 text-brand-signal" aria-hidden="true" />
+              Histórico de medições ({history.length})
+            </div>
+            <div className="flex flex-wrap gap-1.5">
+              {history.map((snap) => {
+                const isActive = snap.id === activeSnapshot?.id;
+                return (
+                  <button
+                    key={snap.id}
+                    type="button"
+                    onClick={() => setSelectedId(snap.id)}
+                    className={`inline-flex items-center gap-1.5 rounded-full border px-2.5 py-1 text-[11px] font-medium transition-colors ${
+                      isActive
+                        ? "border-brand-signal bg-brand-signal/10 text-foreground"
+                        : "border-border bg-background text-muted-foreground hover:text-foreground"
+                    }`}
+                  >
+                    <span>{formatShortDate(snap.savedAt)}</span>
+                    <span className="font-mono font-semibold text-foreground">{snap.report.score}/100</span>
+                  </button>
+                );
+              })}
+            </div>
+          </div>
+        ) : null}
+
         {report ? (
           <div className="space-y-3 rounded-xl border border-border bg-muted/20 p-4">
-            <p className="text-sm font-medium text-foreground">{report.summary}</p>
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <p className="text-sm font-medium text-foreground">{report.summary}</p>
+              {activeSnapshot ? (
+                <span className="text-[11px] text-muted-foreground">
+                  Salvo em {formatShortDate(activeSnapshot.savedAt)}
+                </span>
+              ) : null}
+            </div>
             <div className="space-y-2.5">
               {report.checks.map((check, i) => (
                 <div

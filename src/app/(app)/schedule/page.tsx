@@ -36,15 +36,26 @@ const TYPE_SHORT: Record<string, string> = {
   lp_copy: "Landing Page",
 };
 
+interface PlannerSlotMeta {
+  brandId?: string;
+  assetType?: string;
+  funnelStage?: string;
+  formatLabel?: string;
+  hook?: string;
+  objective?: string;
+}
+
 interface ScheduledItem {
   id: string;
   thread_id: string;
   title: string;
   asset_type: string;
+  brand_id: string;
   brand_name: string;
   dateStr: string;
   timeStr: string;
   schedule: AssetScheduleMeta;
+  plannerSlot: PlannerSlotMeta | null;
 }
 
 function startOfWeekMonday(base: Date): Date {
@@ -103,16 +114,19 @@ export default async function SchedulePage({
   }[]) {
     const rawSchedule = row.content_payload?._schedule as AssetScheduleMeta | undefined;
     if (!rawSchedule?.scheduledFor || !rawSchedule.scheduledFor.includes("T")) continue;
+    const rawPlannerSlot = row.content_payload?._plannerSlot as PlannerSlotMeta | undefined;
     const [dateStr = "", timeStr = "09:00"] = rawSchedule.scheduledFor.split("T");
     scheduled.push({
       id: row.id,
       thread_id: row.thread_id,
       title: row.title,
       asset_type: row.asset_type,
+      brand_id: row.brand_id,
       brand_name: brandNames.get(row.brand_id) ?? "Marca",
       dateStr,
       timeStr: timeStr.slice(0, 5),
       schedule: rawSchedule,
+      plannerSlot: row.thread_id.startsWith("planner-slot-") ? (rawPlannerSlot ?? {}) : null,
     });
   }
 
@@ -249,13 +263,23 @@ export default async function SchedulePage({
                       {item.brand_name} · {item.schedule.channel}
                     </p>
                     <div className="flex flex-wrap items-center gap-1 pt-1">
-                      <a
-                        href={`/studio/${item.thread_id}`}
-                        className="inline-flex items-center gap-1 rounded border border-border bg-background px-1.5 py-0.5 text-[10px] font-medium hover:bg-accent"
-                      >
-                        <ExternalLink className="size-2.5" aria-hidden="true" />
-                        Abrir
-                      </a>
+                      {item.plannerSlot ? (
+                        <Link
+                          href={`/studio/new?brand=${encodeURIComponent(item.plannerSlot.brandId ?? item.brand_id)}&type=${encodeURIComponent(item.plannerSlot.assetType ?? item.asset_type)}&objective=${encodeURIComponent(item.plannerSlot.objective ?? item.title)}`}
+                          className="inline-flex items-center gap-1 rounded border border-brand-signal/40 bg-brand-signal/10 px-1.5 py-0.5 text-[10px] font-semibold text-brand-signal hover:bg-brand-signal/20"
+                        >
+                          <Plus className="size-2.5" aria-hidden="true" />
+                          Criar agora
+                        </Link>
+                      ) : (
+                        <a
+                          href={`/studio/${item.thread_id}`}
+                          className="inline-flex items-center gap-1 rounded border border-border bg-background px-1.5 py-0.5 text-[10px] font-medium hover:bg-accent"
+                        >
+                          <ExternalLink className="size-2.5" aria-hidden="true" />
+                          Abrir
+                        </a>
+                      )}
                       {item.schedule.emailReminderSentAt ? (
                         <span
                           className="inline-flex items-center gap-1 rounded border border-emerald-200 bg-emerald-50 px-1.5 py-0.5 text-[10px] font-medium text-emerald-800 dark:border-emerald-800/70 dark:bg-emerald-950/50 dark:text-emerald-200"

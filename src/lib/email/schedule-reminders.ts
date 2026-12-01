@@ -26,8 +26,9 @@ export function buildScheduleReminderEmail(input: {
   dateBr: string;
   timeStr: string;
   threadId: string;
+  customUrl?: string;
 }): { subject: string; html: string; text: string } {
-  const studioUrl = `${SITE_URL}/studio/${input.threadId}`;
+  const studioUrl = input.customUrl ?? `${SITE_URL}/studio/${input.threadId}`;
   const subject = `⏰ Faltam 30 min para publicar: ${input.title}`;
   const html = `<!doctype html>
 <html lang="pt-BR"><body style="margin:0;background:#F8F8FA;font-family:system-ui,-apple-system,Segoe UI,sans-serif;color:#181331;line-height:1.6">
@@ -138,6 +139,13 @@ export async function sendDueScheduleEmailReminders(
       const [dateStr = "", timeStr = "09:00"] = sched.scheduledFor.split("T");
       const dateBr = dateStr.split("-").reverse().join("/");
 
+      const slot = row.content_payload?._plannerSlot as
+        | { brandId?: string; assetType?: string; objective?: string }
+        | undefined;
+      const customUrl = row.thread_id.startsWith("planner-slot-")
+        ? `${SITE_URL}/studio/new?brand=${encodeURIComponent(slot?.brandId ?? row.brand_id)}&type=${encodeURIComponent(slot?.assetType ?? "typo_carousel")}&objective=${encodeURIComponent(slot?.objective ?? row.title)}`
+        : undefined;
+
       const mail = buildScheduleReminderEmail({
         brandName: brand?.brand_name ?? "Sua marca",
         title: row.title,
@@ -145,6 +153,7 @@ export async function sendDueScheduleEmailReminders(
         dateBr,
         timeStr: timeStr.slice(0, 5),
         threadId: row.thread_id,
+        customUrl,
       });
 
       await sendEmail({

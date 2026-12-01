@@ -7,6 +7,7 @@ import { createSupabaseAdminClient } from "@/lib/supabase/admin";
 import { getServerEnv, isMockMode } from "@/lib/env";
 import { getLanguageModel } from "@/lib/ai/models";
 import { searchWithCache } from "@/lib/serp/client";
+import { saveGeoVisibilitySnapshot } from "@/lib/planner/history";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -134,7 +135,18 @@ export async function POST(request: NextRequest): Promise<NextResponse> {
           recommendedArticleObjective: `Responder de forma direta e citável por IAs à dúvida: "${c.query}"`,
         })),
       };
-      return NextResponse.json({ report, creditsCharged: cost });
+      const saved = await saveGeoVisibilitySnapshot(supabase, {
+        tenantId: session.tenantId,
+        brandId: brand.id,
+        queries: parsed.data.queries,
+        report,
+      });
+      return NextResponse.json({
+        id: saved?.id ?? null,
+        savedAt: saved?.savedAt ?? new Date().toISOString(),
+        report,
+        creditsCharged: cost,
+      });
     }
 
     const model = getLanguageModel(getServerEnv().MODEL_ROUTER);
@@ -177,7 +189,19 @@ export async function POST(request: NextRequest): Promise<NextResponse> {
       })),
     };
 
-    return NextResponse.json({ report, creditsCharged: cost });
+    const saved = await saveGeoVisibilitySnapshot(supabase, {
+      tenantId: session.tenantId,
+      brandId: brand.id,
+      queries: parsed.data.queries,
+      report,
+    });
+
+    return NextResponse.json({
+      id: saved?.id ?? null,
+      savedAt: saved?.savedAt ?? new Date().toISOString(),
+      report,
+      creditsCharged: cost,
+    });
   } catch (err) {
     if (cost > 0) {
       await admin.rpc("consume_credits", {

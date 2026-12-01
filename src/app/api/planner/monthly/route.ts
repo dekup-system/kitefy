@@ -7,6 +7,7 @@ import { createSupabaseAdminClient } from "@/lib/supabase/admin";
 import { getServerEnv, isMockMode } from "@/lib/env";
 import { getLanguageModel } from "@/lib/ai/models";
 import { buildToneVectorDirective } from "@/lib/ai/marketing-knowledge";
+import { saveEditorialPlanHistory } from "@/lib/planner/history";
 import type { EntityFact, ToneOfVoice } from "@/types/domain";
 
 export const runtime = "nodejs";
@@ -90,7 +91,20 @@ export async function POST(request: NextRequest): Promise<NextResponse> {
         { week: 2, funnelStage: "Storytelling", assetType: "short_script_kit", formatLabel: "Stories + Zap", title: "Bastidores reais de como entregamos qualidade", hook: "Olha o que acontece antes de entregarmos o resultado final.", objective: `Sequência de Stories mostrando bastidores reais e abrindo conversa no WhatsApp` },
         { week: 2, funnelStage: "Oferta", assetType: "single_creative", formatLabel: "Post", title: "Agenda aberta para diagnóstico inicial", hook: "Quer clareza sobre o próximo passo? Comece por aqui.", objective: `Convite direto para avaliação inicial com ${brand.brand_name}` },
       ];
-      return NextResponse.json({ month: monthName, items: mockItems, creditsCharged: cost });
+      const saved = await saveEditorialPlanHistory(supabase, {
+        tenantId: session.tenantId,
+        brandId: brand.id,
+        month: monthName,
+        focus: parsed.data.monthFocus ?? null,
+        items: mockItems,
+      });
+      return NextResponse.json({
+        id: saved?.id ?? null,
+        savedAt: saved?.savedAt ?? new Date().toISOString(),
+        month: monthName,
+        items: mockItems,
+        creditsCharged: cost,
+      });
     }
 
     const toneVector = buildToneVectorDirective(brand.tone_of_voice ?? {});
@@ -128,9 +142,20 @@ export async function POST(request: NextRequest): Promise<NextResponse> {
       throw new Error("Não foi possível estruturar o plano mensal.");
     }
 
-    return NextResponse.json({
+    const items = data.items.slice(0, 12);
+    const saved = await saveEditorialPlanHistory(supabase, {
+      tenantId: session.tenantId,
+      brandId: brand.id,
       month: monthName,
-      items: data.items.slice(0, 12),
+      focus: parsed.data.monthFocus ?? null,
+      items,
+    });
+
+    return NextResponse.json({
+      id: saved?.id ?? null,
+      savedAt: saved?.savedAt ?? new Date().toISOString(),
+      month: monthName,
+      items,
       creditsCharged: cost,
     });
   } catch (err) {

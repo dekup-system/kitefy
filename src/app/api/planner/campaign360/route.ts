@@ -7,6 +7,7 @@ import { createSupabaseAdminClient } from "@/lib/supabase/admin";
 import { getServerEnv, isMockMode } from "@/lib/env";
 import { getLanguageModel } from "@/lib/ai/models";
 import { buildToneVectorDirective } from "@/lib/ai/marketing-knowledge";
+import { saveCampaign360History } from "@/lib/planner/history";
 import type { ToneOfVoice } from "@/types/domain";
 
 export const runtime = "nodejs";
@@ -103,7 +104,18 @@ export async function POST(request: NextRequest): Promise<NextResponse> {
         emailSubject: `Um caminho mais simples para ${parsed.data.campaignIdea.slice(0, 50)}`,
         emailBody: `Olá,\n\nMuita gente adia resolver ${parsed.data.campaignIdea} por falta de clareza no processo. Na ${brand.brand_name}, estruturamos um passo a passo direto.\n\nResponda este e-mail se quiser conhecer os detalhes.`,
       };
-      return NextResponse.json({ result: mock, creditsCharged: cost });
+      const saved = await saveCampaign360History(supabase, {
+        tenantId: session.tenantId,
+        brandId: brand.id,
+        idea: parsed.data.campaignIdea,
+        result: mock,
+      });
+      return NextResponse.json({
+        id: saved?.id ?? null,
+        savedAt: saved?.savedAt ?? new Date().toISOString(),
+        result: mock,
+        creditsCharged: cost,
+      });
     }
 
     const toneVector = buildToneVectorDirective(brand.tone_of_voice ?? {});
@@ -130,7 +142,19 @@ export async function POST(request: NextRequest): Promise<NextResponse> {
       throw new Error("Não foi possível montar a campanha 360°.");
     }
 
-    return NextResponse.json({ result: parsedJson, creditsCharged: cost });
+    const saved = await saveCampaign360History(supabase, {
+      tenantId: session.tenantId,
+      brandId: brand.id,
+      idea: parsed.data.campaignIdea,
+      result: parsedJson,
+    });
+
+    return NextResponse.json({
+      id: saved?.id ?? null,
+      savedAt: saved?.savedAt ?? new Date().toISOString(),
+      result: parsedJson,
+      creditsCharged: cost,
+    });
   } catch (err) {
     if (cost > 0) {
       await admin.rpc("consume_credits", {
