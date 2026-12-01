@@ -317,7 +317,7 @@ export function SlideCanvas({
           );
         })}
 
-        {/* Logomarca real da marca (z-30 — enquadrada com segurança, sempre atrás do texto) */}
+        {/* Logomarca real da marca (z-30 — cresce/diminui livremente pela largura, sempre atrás do texto) */}
         {slide.logo?.url ? (
           <div
             onPointerDown={startDragLogo}
@@ -325,14 +325,13 @@ export function SlideCanvas({
               e.stopPropagation();
               onSelect({ type: "logo" });
             }}
-            className={`absolute z-30 flex cursor-move items-center ${
+            className={`absolute z-30 cursor-move ${
               selection.type === "logo" ? "ring-2 ring-brand-signal" : "hover:ring-1 hover:ring-white/60"
             }`}
             style={{
-              left: `${Math.max(2, Math.min(96 - slide.logo.width, slide.logo.x))}%`,
-              top: `${Math.max(2, Math.min(87, slide.logo.y))}%`,
+              left: `${Math.max(2, Math.min(98 - slide.logo.width, slide.logo.x))}%`,
+              top: `${Math.max(2, Math.min(90, slide.logo.y))}%`,
               width: `${slide.logo.width}%`,
-              height: "10.5%",
               opacity: slide.logo.opacity / 100,
             }}
           >
@@ -341,7 +340,7 @@ export function SlideCanvas({
               src={slide.logo.url}
               alt="Logomarca da marca"
               draggable={false}
-              className="max-h-full max-w-full object-contain object-left drop-shadow"
+              className="block h-auto w-full object-contain object-left drop-shadow"
             />
           </div>
         ) : null}

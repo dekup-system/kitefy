@@ -125,26 +125,23 @@ export async function exportEditableSlideToPng(
     ctx.restore();
   }
 
-  // 3.8. Logomarca real da marca — enquadrada com object-contain e limites seguros
+  // 3.8. Logomarca real da marca — escala livremente pela largura escolhida e respeita as bordas
   if (slide.logo?.url) {
     try {
       const logoImg = await loadImage(slide.logo.url);
       ctx.save();
       ctx.globalAlpha = Math.max(0, Math.min(1, slide.logo.opacity / 100));
 
-      const boxW = Math.round((slide.logo.width / 100) * width);
-      const boxH = Math.round(height * 0.105);
-      const fitScale = Math.min(boxW / logoImg.width, boxH / logoImg.height);
-      const drawW = Math.round(logoImg.width * fitScale);
-      const drawH = Math.round(logoImg.height * fitScale);
+      const drawW = Math.round((slide.logo.width / 100) * width);
+      const drawH = Math.round((logoImg.height / logoImg.width) * drawW);
 
-      const safeX = Math.max(2, Math.min(96 - slide.logo.width, slide.logo.x));
-      const safeY = Math.max(2, Math.min(87, slide.logo.y));
+      const safeX = Math.max(2, Math.min(98 - slide.logo.width, slide.logo.x));
+      const safeY = Math.max(2, Math.min(90, slide.logo.y));
       const rawLx = (safeX / 100) * width;
-      const rawLy = (safeY / 100) * height + (boxH - drawH) / 2;
+      const rawLy = (safeY / 100) * height;
 
-      const lx = Math.max(24, Math.min(width - drawW - 24, rawLx));
-      const ly = Math.max(24, Math.min(height - drawH - 24, rawLy));
+      const lx = Math.max(16, Math.min(width - drawW - 16, rawLx));
+      const ly = Math.max(16, Math.min(height - drawH - 16, rawLy));
 
       ctx.drawImage(logoImg, lx, ly, drawW, drawH);
       ctx.restore();
