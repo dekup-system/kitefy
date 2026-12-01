@@ -34,6 +34,7 @@ import {
 const DESTINATIONS = [
   { href: "/app", label: "Início", keywords: "visao geral dashboard", icon: LayoutDashboard },
   { href: "/campaigns", label: "Biblioteca", keywords: "conteudos ativos campanhas", icon: FileStack },
+  { href: "/planner", label: "Planejador 30 Dias & Campanha 360°", keywords: "calendario mensal pautas campanha", icon: TrendingUp },
   { href: "/schedule", label: "Agendamentos", keywords: "calendario semana horarios lembrete email", icon: TrendingUp },
   { href: "/competitors", label: "Radar de Concorrentes", keywords: "serp analise mercado concorrencia", icon: Radar },
   { href: "/telemetry", label: "Resultados", keywords: "telemetria metricas ganchos ga4", icon: TrendingUp },

@@ -3,6 +3,7 @@ import Link from "next/link";
 import { redirect } from "next/navigation";
 import { Check, CheckCircle2, Download, Globe, SearchCheck, TriangleAlert } from "lucide-react";
 import { GoogleTokenForm } from "./google-token-form";
+import { GeoVisibilityCard } from "./geo-visibility-card";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
@@ -150,6 +151,18 @@ export default async function GooglePackPage({
                 </Link>
               ))}
             </nav>
+          ) : null}
+
+          {selected ? (
+            <GeoVisibilityCard
+              brandId={selected.id}
+              brandName={selected.brand_name}
+              defaultQueries={[
+                `melhor ${selected.brand_name} ou alternativa confiável`,
+                `como escolher serviços de ${selected.brand_name}`,
+                `quanto custa contratar ${selected.brand_name}`,
+              ]}
+            />
           ) : null}
 
           <div className="grid gap-6 lg:grid-cols-[1.5fr_1fr]">

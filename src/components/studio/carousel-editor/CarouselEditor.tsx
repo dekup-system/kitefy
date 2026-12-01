@@ -2,8 +2,9 @@
 
 import { useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
-import { Check, Download, Layers, Loader2, Plus, Save } from "lucide-react";
+import { Check, Download, FlaskConical, Layers, Loader2, Plus, Save } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import type { BehavioralCoverVariant } from "@/app/api/studio/hook-covers/route";
 import { SlideThumbnails } from "./SlideThumbnails";
 import { SlideCanvas, type SelectionTarget } from "./SlideCanvas";
 import { PropertyPanel } from "./PropertyPanel";
@@ -60,6 +61,8 @@ export function CarouselEditor({
   const [savedToast, setSavedToast] = useState(false);
   const [saveError, setSaveError] = useState<string | null>(null);
   const [exportingAll, setExportingAll] = useState(false);
+  const [coverLabLoading, setCoverLabLoading] = useState(false);
+  const [coverVariants, setCoverVariants] = useState<BehavioralCoverVariant[]>([]);
   const [saving, startSave] = useTransition();
 
   if (slides.length === 0) return null;
@@ -221,6 +224,61 @@ export function CarouselEditor({
     }
   }
 
+  async function handleGenerateCoverVariants() {
+    if (!assetId) return;
+    const ok = window.confirm(
+      "Gerar 3 variações comportamentais de Capa A/B (Aversão à Perda, Curiosidade e Prova) usando 1 crédito?",
+    );
+    if (!ok) return;
+
+    const cover = slides[0];
+    const titleBlock = cover?.blocks.find((b) => b.fontSize >= 24) ?? cover?.blocks[0];
+    const bodyBlock = cover?.blocks.find((b) => b.id !== titleBlock?.id && b.fontSize >= 15);
+    setCoverLabLoading(true);
+    setSaveError(null);
+    try {
+      const res = await fetch("/api/studio/hook-covers", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          assetId,
+          currentTitle: titleBlock?.text ?? "Capa do conteúdo",
+          currentBody: bodyBlock?.text ?? "",
+        }),
+      });
+      const data = (await res.json()) as { variants?: BehavioralCoverVariant[]; error?: string };
+      if (!res.ok || !data.variants) {
+        setSaveError(data.error ?? "Não foi possível gerar as 3 capas A/B.");
+        return;
+      }
+      setCoverVariants(data.variants);
+      setActiveIndex(0);
+    } catch {
+      setSaveError("Falha de conexão ao gerar capas A/B.");
+    } finally {
+      setCoverLabLoading(false);
+    }
+  }
+
+  function applyCoverVariant(variant: BehavioralCoverVariant) {
+    setSlides((prev) =>
+      prev.map((slide, idx) => {
+        if (idx !== 0) return slide;
+        const titleBlock = slide.blocks.find((b) => b.fontSize >= 24) ?? slide.blocks[0];
+        const bodyBlock = slide.blocks.find((b) => b.id !== titleBlock?.id && b.fontSize >= 15);
+        return {
+          ...slide,
+          blocks: slide.blocks.map((b) => {
+            if (titleBlock && b.id === titleBlock.id) return { ...b, text: variant.title };
+            if (bodyBlock && b.id === bodyBlock.id) return { ...b, text: variant.body };
+            return b;
+          }),
+        };
+      }),
+    );
+    setActiveIndex(0);
+  }
+
   return (
     <section
       id="editor-visual"
@@ -252,6 +310,24 @@ export function CarouselEditor({
             <Plus className="size-3.5" aria-hidden="true" />
             Adicionar texto
           </Button>
+          {assetId ? (
+            <Button
+              type="button"
+              size="sm"
+              variant="outline"
+              disabled={coverLabLoading}
+              onClick={() => void handleGenerateCoverVariants()}
+              className="h-8 text-xs"
+              title="Testar 3 opções comportamentais de capa (1 crédito)"
+            >
+              {coverLabLoading ? (
+                <Loader2 className="size-3.5 animate-spin" aria-hidden="true" />
+              ) : (
+                <FlaskConical className="size-3.5 text-brand-signal" aria-hidden="true" />
+              )}
+              Capas A/B (1 cr)
+            </Button>
+          ) : null}
         </div>
 
         <div className="flex flex-wrap items-center gap-2">
@@ -304,6 +380,34 @@ export function CarouselEditor({
         <p className="rounded-md border border-destructive/40 bg-destructive/10 px-3 py-2 text-xs text-destructive">
           {saveError}
         </p>
+      ) : null}
+
+      {coverVariants.length > 0 ? (
+        <div className="grid gap-2.5 rounded-xl border border-orange-200 bg-orange-50/60 p-3 md:grid-cols-3 dark:border-orange-900/50 dark:bg-orange-950/25">
+          {coverVariants.map((variant, i) => (
+            <div
+              key={i}
+              className="flex flex-col justify-between gap-2 rounded-lg border border-border bg-card p-3 text-xs"
+            >
+              <div className="space-y-1">
+                <p className="text-[10px] font-semibold uppercase tracking-wide text-brand-signal">
+                  {variant.bias} · {variant.author}
+                </p>
+                <p className="font-semibold text-foreground">{variant.title}</p>
+                <p className="text-muted-foreground">{variant.body}</p>
+              </div>
+              <Button
+                type="button"
+                size="sm"
+                variant="outline"
+                onClick={() => applyCoverVariant(variant)}
+                className="h-7 w-full text-[11px]"
+              >
+                Aplicar na Capa (Slide 1)
+              </Button>
+            </div>
+          ))}
+        </div>
       ) : null}
 
       {/* Layout lado a lado no PC (miniaturas | canvas | propriedades); enxuto e vertical no mobile */}

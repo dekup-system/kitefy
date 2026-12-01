@@ -6,6 +6,7 @@ import { usePathname } from "next/navigation";
 import {
   BookOpen,
   CalendarDays,
+  CalendarRange,
   CreditCard,
   FileStack,
   Globe,
@@ -27,6 +28,7 @@ const NAV_GROUPS = [
     items: [
       { href: "/app", label: "Início", icon: LayoutDashboard },
       { href: "/campaigns", label: "Biblioteca", icon: FileStack },
+      { href: "/planner", label: "Planejador 30 Dias", icon: CalendarRange },
       { href: "/schedule", label: "Agendamentos", icon: CalendarDays },
     ],
   },
