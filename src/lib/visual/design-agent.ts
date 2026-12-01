@@ -264,8 +264,19 @@ export function composeEditorialSlidesWithDesignAgent(input: {
 }): EditableSlide[] {
   const { draft, rawBgUrls } = input;
   const saved = (draft as unknown as { _editorSlides?: EditableSlide[] })._editorSlides;
+  const freshLogoUrl = input.brandLogoUrl?.trim() || null;
   if (Array.isArray(saved) && saved.length > 0) {
-    return saved.map((s) => ({ ...s, vectors: Array.isArray(s.vectors) ? s.vectors : [] }));
+    return saved.map((s, idx) => ({
+      ...s,
+      vectors: Array.isArray(s.vectors) ? s.vectors : [],
+      // Renova URLs assinadas temporárias do Storage para nunca expirarem após salvar
+      image: s.image
+        ? { ...s.image, url: rawBgUrls[idx] || s.image.url }
+        : null,
+      logo: s.logo
+        ? { ...s.logo, url: freshLogoUrl || s.logo.url }
+        : null,
+    }));
   }
 
   const primary = input.brandPrimary || "#181331";

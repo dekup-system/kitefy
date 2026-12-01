@@ -206,8 +206,9 @@ export default async function StudioPage({
     brandVisualPref === "swiss_minimal"
       ? brandVisualPref
       : undefined;
-  // Bugfix P0.5: faz fallback para asset.content_payload quando run.view.draft não estiver no checkpointer
-  const draft = (run?.view.draft ?? asset?.content_payload ?? null) as ContentPayload | null;
+  // Uma vez salvo no banco (`asset`), `asset.content_payload` é sempre a fonte de verdade
+  // (preservando edições do Editor Visual `_editorSlides` e correções CONAR aplicadas).
+  const draft = (asset?.content_payload ?? run?.view.draft ?? null) as ContentPayload | null;
   const hooks =
     run && run.view.hooks.length > 0
       ? run.view.hooks

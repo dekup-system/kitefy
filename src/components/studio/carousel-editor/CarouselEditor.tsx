@@ -1,6 +1,7 @@
 "use client";
 
 import { useState, useTransition } from "react";
+import { useRouter } from "next/navigation";
 import { Check, Download, Layers, Loader2, Plus, Save } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { SlideThumbnails } from "./SlideThumbnails";
@@ -41,6 +42,7 @@ export function CarouselEditor({
   brandAccent?: string;
   visualTheme?: VisualThemeId;
 }) {
+  const router = useRouter();
   const [slides, setSlides] = useState<EditableSlide[]>(() =>
     composeEditorialSlidesWithDesignAgent({
       draft,
@@ -56,6 +58,7 @@ export function CarouselEditor({
   const [aspect, setAspect] = useState<"4:5" | "9:16">("4:5");
   const [selection, setSelection] = useState<SelectionTarget>({ type: "none" });
   const [savedToast, setSavedToast] = useState(false);
+  const [saveError, setSaveError] = useState<string | null>(null);
   const [exportingAll, setExportingAll] = useState(false);
   const [saving, startSave] = useTransition();
 
@@ -148,6 +151,7 @@ export function CarouselEditor({
   function handleSave() {
     if (!assetId) return;
     setSavedToast(false);
+    setSaveError(null);
     startSave(async () => {
       const fd = new FormData();
       fd.set("assetId", assetId);
@@ -156,7 +160,10 @@ export function CarouselEditor({
       const res = await saveEditedSlidesAction(fd);
       if (res.ok) {
         setSavedToast(true);
+        router.refresh();
         setTimeout(() => setSavedToast(false), 3000);
+      } else {
+        setSaveError(res.error ?? "Não foi possível salvar as alterações.");
       }
     });
   }
@@ -292,6 +299,12 @@ export function CarouselEditor({
           ) : null}
         </div>
       </div>
+
+      {saveError ? (
+        <p className="rounded-md border border-destructive/40 bg-destructive/10 px-3 py-2 text-xs text-destructive">
+          {saveError}
+        </p>
+      ) : null}
 
       {/* Layout lado a lado no PC (miniaturas | canvas | propriedades); enxuto e vertical no mobile */}
       <div className="grid gap-3 md:grid-cols-[116px_minmax(0,1fr)_272px] md:items-start">
