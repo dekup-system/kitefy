@@ -5,7 +5,6 @@ import type {
   VisualThemeId,
 } from "@/types/domain";
 import {
-  CANVAS_REF_WIDTH,
   createDefaultTextBlock,
   type EditableSlide,
   type EditableTextBlock,
@@ -18,17 +17,11 @@ import {
 } from "./niche-design-intelligence";
 
 /**
- * Agente Especializado em Design Editorial, Direção de Arte por Nicho e
- * Layout Anti-Sobreposição (custo US$ 0,00).
+ * Agente Especializado em Design Editorial e Direção de Arte por Nicho (custo US$ 0,00).
  *
- * Cruza o perfil do nicho/produto/público da marca com a paleta, tipografia
- * editorial, motivos vetoriais e um solver vertical determinístico que garante:
- *  - ZERO sobreposição de elementos (título, corpo, barras, tags e logo);
- *  - Logomarca sempre enquadrada com segurança dentro dos limites do slide;
- *  - Ritmo visual editorial autoral adaptado ao nicho (nunca template genérico).
+ * Cruza o perfil do nicho/produto/público da marca com paleta, tipografia editorial
+ * e motivos vetoriais, mantendo a logomarca enquadrada com segurança.
  */
-
-const REF_HEIGHT_4_5 = CANVAS_REF_WIDTH * 1.25; // 487.5px (proporção 4:5 exata)
 
 function hexToRgb(hex: string): { r: number; g: number; b: number } {
   const clean = hex.replace("#", "").trim();
@@ -50,145 +43,6 @@ function isDarkHex(hex: string): boolean {
   const { r, g, b } = hexToRgb(hex);
   const lum = (0.299 * r + 0.587 * g + 0.114 * b) / 255;
   return lum < 0.52;
-}
-
-/**
- * Estima a altura ocupada (em % da altura 4:5 do slide) de um bloco de texto,
- * com margem de segurança para fontes serifadas/bold e quebras de palavra.
- */
-function estimateTextHeightPct(input: {
-  text: string;
-  fontSize: number;
-  lineHeight: number;
-  widthPct: number;
-  fontWeight?: number;
-  hasBox?: boolean;
-}): number {
-  const clean = input.text.replace(/==(.+?)==/g, "$1").trim();
-  if (!clean) return 0;
-
-  const boxWidthPx = (input.widthPct / 100) * CANVAS_REF_WIDTH - (input.hasBox ? 24 : 8);
-  const avgCharFactor = (input.fontWeight ?? 400) >= 700 ? 0.6 : 0.54;
-  const charsPerLine = Math.max(8, Math.floor(boxWidthPx / Math.max(6, input.fontSize * avgCharFactor)));
-
-  let totalLines = 0;
-  for (const para of clean.split("\n")) {
-    const words = para.split(/\s+/).filter(Boolean);
-    if (words.length === 0) {
-      totalLines += 1;
-      continue;
-    }
-    let lineLen = 0;
-    let linesInPara = 1;
-    for (const word of words) {
-      const addLen = lineLen === 0 ? word.length : word.length + 1;
-      if (lineLen > 0 && lineLen + addLen > charsPerLine) {
-        linesInPara += 1;
-        lineLen = word.length;
-      } else {
-        lineLen += addLen;
-      }
-    }
-    totalLines += linesInPara;
-  }
-
-  const paddingPx = input.hasBox ? 18 : 6;
-  const heightPx = totalLines * input.fontSize * input.lineHeight + paddingPx;
-  return (heightPx / REF_HEIGHT_4_5) * 100;
-}
-
-/**
- * Resolve posicionamento vertical sem sobreposição para Título + Barra + Corpo.
- * Se o conjunto ultrapassar o limite inferior seguro (`maxBottomY`), reduz
- * proporcionalmente o tamanho das fontes até tudo caber com respiro visual.
- */
-function solveVerticalFlow(input: {
-  title: string;
-  body: string;
-  startY: number;
-  minStartY: number;
-  maxBottomY: number;
-  widthPct: number;
-  initialTitleSize: number;
-  initialBodySize: number;
-  titleLineHeight: number;
-  bodyLineHeight: number;
-  hasAccentBar: boolean;
-}): {
-  barY: number;
-  titleY: number;
-  bodyY: number;
-  titleFontSize: number;
-  bodyFontSize: number;
-  bottomY: number;
-} {
-  let titleFontSize = input.initialTitleSize;
-  let bodyFontSize = input.initialBodySize;
-  let startY = input.startY;
-
-  const barH = input.hasAccentBar ? 1.0 : 0;
-  const gapAfterBar = input.hasAccentBar ? 2.4 : 0;
-  const gapTitleBody = 3.0;
-
-  for (let attempt = 0; attempt < 10; attempt += 1) {
-    const titleH = estimateTextHeightPct({
-      text: input.title,
-      fontSize: titleFontSize,
-      lineHeight: input.titleLineHeight,
-      widthPct: input.widthPct,
-      fontWeight: 800,
-    });
-    const bodyH = estimateTextHeightPct({
-      text: input.body,
-      fontSize: bodyFontSize,
-      lineHeight: input.bodyLineHeight,
-      widthPct: input.widthPct,
-      fontWeight: 400,
-    });
-
-    const totalH = barH + gapAfterBar + titleH + (bodyH > 0 ? gapTitleBody + bodyH : 0);
-    if (startY + totalH <= input.maxBottomY) {
-      const barY = startY;
-      const titleY = startY + barH + gapAfterBar;
-      const bodyY = titleY + titleH + gapTitleBody;
-      return {
-        barY: Number(barY.toFixed(1)),
-        titleY: Number(titleY.toFixed(1)),
-        bodyY: Number(bodyY.toFixed(1)),
-        titleFontSize: Math.round(titleFontSize),
-        bodyFontSize: Math.round(bodyFontSize),
-        bottomY: Number((startY + totalH).toFixed(1)),
-      };
-    }
-
-    // Primeiro sobe levemente startY até minStartY; depois reduz fontes proporcionalmente
-    if (startY > input.minStartY) {
-      startY = Math.max(input.minStartY, startY - 4);
-    } else {
-      titleFontSize = Math.max(17, titleFontSize * 0.91);
-      bodyFontSize = Math.max(12, bodyFontSize * 0.92);
-    }
-  }
-
-  const titleH = estimateTextHeightPct({
-    text: input.title,
-    fontSize: titleFontSize,
-    lineHeight: input.titleLineHeight,
-    widthPct: input.widthPct,
-    fontWeight: 800,
-  });
-  const barY = startY;
-  const titleY = startY + barH + gapAfterBar;
-  const bodyY = Math.min(input.maxBottomY - 12, titleY + titleH + 2.2);
-
-  return {
-    barY: Number(barY.toFixed(1)),
-    titleY: Number(titleY.toFixed(1)),
-    bodyY: Number(bodyY.toFixed(1)),
-    titleFontSize: Math.round(titleFontSize),
-    bodyFontSize: Math.round(bodyFontSize),
-    bottomY: input.maxBottomY,
-  };
 }
 
 function buildNicheVectorComposition(input: {
@@ -461,20 +315,12 @@ export function composeEditorialSlidesWithDesignAgent(input: {
             ? "center"
             : "left";
 
-      // Solver vertical anti-sobreposição: reserva topo (logo + tag em 4.5%..15.5%)
-      const flow = solveVerticalFlow({
-        title: slide.title,
-        body: slide.body,
-        startY: cleanImgUrl ? 44 : isCover ? 25 : 22,
-        minStartY: cleanImgUrl ? 34 : 18,
-        maxBottomY: 89,
-        widthPct: 84,
-        initialTitleSize: isCover ? 27 : isQuote ? 24 : 23,
-        initialBodySize: isCover ? 14.5 : 14,
-        titleLineHeight: 1.18,
-        bodyLineHeight: 1.44,
-        hasAccentBar: true,
-      });
+      // Posicionamento editorial direto (sem redução automática agressiva de fontes)
+      const barY = cleanImgUrl ? 42 : 21;
+      const titleY = cleanImgUrl ? 46 : 26;
+      const bodyY = cleanImgUrl ? 69 : 54;
+      const titleFontSize = isCover ? 29 : isQuote ? 25 : 24;
+      const bodyFontSize = 15.5;
 
       const vectors = buildNicheVectorComposition({
         slideIndex: idx,
@@ -483,14 +329,14 @@ export function composeEditorialSlidesWithDesignAgent(input: {
         primary,
         accent,
         isDarkBg: isDarkSlide,
-        barY: flow.barY,
+        barY,
         align,
         niche,
       });
 
       const titleFont = isQuote ? niche.quoteFont : niche.titleFont;
 
-      // Posicionamento seguro de Logo e Tag no topo (lados opostos, nunca colidem)
+      // Posicionamento seguro de Logo e Tag no topo (lados opostos)
       const logoOnLeft = isCover;
       const tagX = logoUrl && logoOnLeft ? 64 : 8;
       const tagAlign: "left" | "right" = logoUrl && logoOnLeft ? "right" : "left";
@@ -520,10 +366,10 @@ export function composeEditorialSlidesWithDesignAgent(input: {
           id: `s${idx}_title`,
           text: slide.title,
           x: 8,
-          y: flow.titleY,
+          y: titleY,
           width: 84,
           fontFamily: titleFont,
-          fontSize: flow.titleFontSize,
+          fontSize: titleFontSize,
           fontWeight: titleFont === "serif" ? 700 : 800,
           align,
           lineHeight: 1.18,
@@ -537,13 +383,13 @@ export function composeEditorialSlidesWithDesignAgent(input: {
           id: `s${idx}_body`,
           text: slide.body,
           x: 8,
-          y: flow.bodyY,
+          y: bodyY,
           width: 84,
           fontFamily: niche.bodyFont,
-          fontSize: flow.bodyFontSize,
+          fontSize: bodyFontSize,
           fontWeight: 400,
           align,
-          lineHeight: 1.44,
+          lineHeight: 1.42,
           color: cleanImgUrl ? "#F6F5FB" : subFg,
           highlightColor: accent,
           shadowIntensity: cleanImgUrl ? 50 : 0,
@@ -607,20 +453,6 @@ export function composeEditorialSlidesWithDesignAgent(input: {
     const sc = draft as SingleCreativePayload;
     const cleanImgUrl = rawBgUrls[0] ?? null;
 
-    const flow = solveVerticalFlow({
-      title: sc.headline,
-      body: sc.subheadline,
-      startY: cleanImgUrl ? 34 : 24,
-      minStartY: 20,
-      maxBottomY: 75,
-      widthPct: 84,
-      initialTitleSize: 28,
-      initialBodySize: 15,
-      titleLineHeight: 1.15,
-      bodyLineHeight: 1.38,
-      hasAccentBar: true,
-    });
-
     const vectors = buildNicheVectorComposition({
       slideIndex: 0,
       layout: "cover",
@@ -628,12 +460,10 @@ export function composeEditorialSlidesWithDesignAgent(input: {
       primary,
       accent,
       isDarkBg: true,
-      barY: flow.barY,
+      barY: 20,
       align: niche.coverAlign,
       niche,
     });
-
-    const ctaY = Math.min(82, Math.max(flow.bottomY + 4, 74));
 
     return [
       {
@@ -669,10 +499,10 @@ export function composeEditorialSlidesWithDesignAgent(input: {
             id: "sc_head",
             text: sc.headline,
             x: 8,
-            y: flow.titleY,
+            y: 25,
             width: 84,
             fontFamily: niche.titleFont,
-            fontSize: flow.titleFontSize,
+            fontSize: 30,
             fontWeight: niche.titleFont === "serif" ? 700 : 800,
             align: niche.coverAlign,
             lineHeight: 1.15,
@@ -686,10 +516,10 @@ export function composeEditorialSlidesWithDesignAgent(input: {
             id: "sc_sub",
             text: sc.subheadline,
             x: 8,
-            y: flow.bodyY,
+            y: 52,
             width: 84,
             fontFamily: niche.bodyFont,
-            fontSize: flow.bodyFontSize,
+            fontSize: 16.5,
             fontWeight: 500,
             align: niche.coverAlign,
             lineHeight: 1.38,
@@ -701,10 +531,10 @@ export function composeEditorialSlidesWithDesignAgent(input: {
             id: "sc_cta",
             text: sc.cta,
             x: niche.coverAlign === "center" ? 21 : 8,
-            y: ctaY,
+            y: 76,
             width: 58,
             fontFamily: niche.bodyFont,
-            fontSize: 13.5,
+            fontSize: 14,
             fontWeight: 700,
             align: "center",
             color: "#FFFFFF",

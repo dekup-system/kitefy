@@ -333,7 +333,6 @@ export async function strategyOrchestratorNode(
     `DIREÇÃO DE ARTE E DESIGN POR NICHO (${nicheArt.label}):`,
     `- Estética fotográfica / prompts de imagem IA: ${nicheArt.photographyMood}`,
     `- Nuance de tom editorial para este nicho: ${nicheArt.toneNuance}`,
-    `- Regra de diagramação limpa (anti-sobreposição): títulos de slide objetivos (máx. 8–12 palavras) e corpo conciso (máx. 22–32 palavras) para manter respiro editorial de alto padrão.`,
   ].join("\n");
 
   log.info("Orquestração estratégica concluída", {
