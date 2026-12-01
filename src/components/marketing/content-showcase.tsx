@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import Link from "next/link";
-import { ArrowRight } from "lucide-react";
+import { ArrowRight, BookOpen, CalendarRange, Layers, Radar } from "lucide-react";
 
 type ShowcaseTab = "carrossel" | "post" | "roteiro" | "artigo" | "pagina";
 
@@ -60,7 +60,7 @@ const SHOWCASE_ITEMS: Record<
   },
   roteiro: {
     label: "Roteiro",
-    eyebrow: "Reels, TikTok ou Vídeos IA (3×10s)",
+    eyebrow: "Reels, Stories + Zap ou Vídeos IA (3×10s)",
     headline: "Pronto para gravar ou gerar em vídeo com ritmo natural.",
     subtext: "Três aberturas para testar, cenas em sequência e legenda pronta para publicar.",
     contextNote: "Linguagem falada natural adaptada ao perfil de quem compra de você.",
@@ -97,6 +97,29 @@ const SHOWCASE_ITEMS: Record<
 };
 
 const TABS: ShowcaseTab[] = ["carrossel", "post", "roteiro", "artigo", "pagina"];
+
+const FLAGSHIP_TOOLS = [
+  {
+    icon: CalendarRange,
+    title: "Planejador 30 Dias + Agenda",
+    detail: "12 pautas estratégicas enviadas em 1 clique para sua grade semanal com lembrete por e-mail.",
+  },
+  {
+    icon: BookOpen,
+    title: "Brand Book em PDF",
+    detail: "Manual visual da sua marca pronto para baixar, com reescritor de textos no seu tom de voz.",
+  },
+  {
+    icon: Radar,
+    title: "Radar de Visibilidade · GEO Score",
+    detail: "Veja se sua marca aparece nas fontes do Google e das IAs e acompanhe sua evolução.",
+  },
+  {
+    icon: Layers,
+    title: "Capas A/B & Editor em Camadas",
+    detail: "Teste 3 capas comportamentais, ajuste textos, vetores e sua logo e salve em PNG.",
+  },
+] as const;
 
 export function ContentShowcase() {
   const [active, setActive] = useState<ShowcaseTab>("carrossel");
@@ -233,6 +256,25 @@ export function ContentShowcase() {
               </div>
             ) : null}
           </div>
+        </div>
+
+        {/* Vitrine de ferramentas exclusivas da plataforma */}
+        <div className="mt-8 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+          {FLAGSHIP_TOOLS.map((tool) => {
+            const Icon = tool.icon;
+            return (
+              <div
+                key={tool.title}
+                className="rounded-2xl border border-brand-border bg-white p-5 transition-colors hover:border-brand-signal/40"
+              >
+                <span className="inline-flex size-9 items-center justify-center rounded-xl bg-brand-signal/10 text-brand-signal">
+                  <Icon className="size-4" aria-hidden="true" />
+                </span>
+                <h3 className="mt-3.5 text-sm font-semibold text-brand-navy">{tool.title}</h3>
+                <p className="mt-1.5 text-xs leading-relaxed text-brand-navy-soft">{tool.detail}</p>
+              </div>
+            );
+          })}
         </div>
       </div>
     </section>
