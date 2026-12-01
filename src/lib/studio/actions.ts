@@ -265,6 +265,44 @@ export async function saveEditedSlidesAction(
 }
 
 /**
+ * Restaura o ativo exatamente ao estado original em que foi gerado,
+ * removendo as edições visuais (`_editorSlides`) sem cobrar créditos.
+ */
+export async function resetEditedSlidesAction(
+  formData: FormData,
+): Promise<{ ok: boolean; error?: string }> {
+  const session = await requireSessionContext();
+  const assetId = String(formData.get("assetId") ?? "").trim();
+  const threadId = String(formData.get("threadId") ?? "").trim();
+  if (!assetId) return { ok: false, error: "Conteúdo inválido." };
+
+  const supabase = await createSupabaseServerClient();
+  const { data: asset } = await supabase
+    .from("campaigns_and_assets")
+    .select("id, content_payload")
+    .eq("id", assetId)
+    .eq("tenant_id", session.tenantId)
+    .maybeSingle<{ id: string; content_payload: Record<string, unknown> | null }>();
+
+  if (!asset) return { ok: false, error: "Conteúdo não encontrado." };
+
+  const nextPayload = { ...(asset.content_payload ?? {}) };
+  delete nextPayload._editorSlides;
+
+  const { error } = await supabase
+    .from("campaigns_and_assets")
+    .update({ content_payload: nextPayload })
+    .eq("id", asset.id)
+    .eq("tenant_id", session.tenantId);
+
+  if (error) return { ok: false, error: error.message };
+
+  if (threadId) revalidatePath(`/studio/${threadId}`);
+  revalidatePath("/campaigns");
+  return { ok: true };
+}
+
+/**
  * Duplica um conteúdo salvo na biblioteca e abre imediatamente a cópia para edição.
  */
 export async function duplicateAssetAction(formData: FormData): Promise<void> {

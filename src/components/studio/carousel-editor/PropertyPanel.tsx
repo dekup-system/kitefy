@@ -179,8 +179,8 @@ export function PropertyPanel({
             </span>
             <input
               type="range"
-              min={10}
-              max={48}
+              min={8}
+              max={65}
               value={slide.logo.width}
               onChange={(e) => onUpdateLogo({ width: Number(e.target.value) })}
               className="w-full accent-brand-signal"

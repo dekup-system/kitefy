@@ -321,7 +321,7 @@ export function SlideCanvas({
               src={slide.logo.url}
               alt="Logomarca da marca"
               draggable={false}
-              className="h-auto max-h-14 w-full object-contain object-left drop-shadow"
+              className="h-auto w-full object-contain object-left drop-shadow"
             />
           </div>
         ) : null}

@@ -122,11 +122,8 @@ export async function exportEditableSlideToPng(
       ctx.globalAlpha = Math.max(0, Math.min(1, slide.logo.opacity / 100));
       const lx = (slide.logo.x / 100) * width;
       const ly = (slide.logo.y / 100) * height;
-      const maxLw = (slide.logo.width / 100) * width;
-      const maxLh = 120;
-      const ratio = Math.min(maxLw / logoImg.width, maxLh / logoImg.height);
-      const drawW = Math.round(logoImg.width * ratio);
-      const drawH = Math.round(logoImg.height * ratio);
+      const drawW = Math.round((slide.logo.width / 100) * width);
+      const drawH = Math.round((logoImg.height / logoImg.width) * drawW);
       ctx.drawImage(logoImg, lx, ly, drawW, drawH);
       ctx.restore();
     } catch {
