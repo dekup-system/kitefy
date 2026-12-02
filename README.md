@@ -1,38 +1,44 @@
-# Kitefy — pacotes ágeis de marketing orgânico
+# Kitefy — estúdio de marketing orgânico com padrão de agência
 
-SaaS B2B de conteúdo orgânico em pacotes (Start / Lift / Flow) com orquestração multi-agente
-(LangGraph.js, MIT), PostgreSQL/Supabase, renderização programática de imagens (Satori + resvg) e
-cobrança no Brasil via Mercado Pago.
+SaaS B2B brasileiro (Start / Lift / Flow) que transforma o contexto da marca em carrosséis
+editáveis em camadas, posts, roteiros, campanhas de 30 dias, Campanha 360°, artigos para Google e
+IAs, páginas de vendas e Brand Book. Orquestração multi-agente (LangGraph.js, MIT),
+PostgreSQL/Supabase com RLS, editor visual Canvas2D e cobrança via Mercado Pago.
 
+- **Produção:** <https://www.kitefy.com.br> (deploy automático Vercel a cada push em `main`)
 - **Repositório:** <https://github.com/dekup-system/kitefy>
 - **Supabase:** projeto `exinnzybuxudnmhokosv`
-- **Identidade visual:** [`docs/KITEFY-BRAND.md`](docs/KITEFY-BRAND.md) — paleta, proporção
-  60/30/10, contraste medido e desvios justificados
+- **Identidade visual:** [`docs/KITEFY-BRAND.md`](docs/KITEFY-BRAND.md)
 
 > **Entrega sem atrito, sem rede social.** Nada de OAuth de Meta/Instagram/TikTok/LinkedIn/X/YouTube,
-> nada de avatar digital, lip-sync, TTS ou clonagem de voz. O conteúdo sai para cópia em 1 clique,
-> download ZIP (PNG/JPEG), Markdown, HTML e JSON-LD, ou webhook para o CMS do cliente.
+> nada de avatar digital, TTS ou clonagem de voz. Login com Google serve apenas como identidade.
+> O conteúdo sai por edição no navegador, cópia em 1 clique, PNG e HTML (com dados estruturados embutidos).
 
 ---
 
-## 1. Estado da entrega
+## 1. Estado da entrega (dezembro/2026)
 
-| Fase | Escopo | Situação |
-| --- | --- | --- |
-| 1 | Fundação, schema, RLS, RPC vetorial, isolamento entre tenants | ✅ |
-| 2 | Núcleo do agente MIT, estúdio visual, onboarding < 90s | ✅ |
-| 3 | Motor GEO/SERP, JSON-LD, telemetria + Thompson Sampling | ✅ |
-| 4 | Mercado Pago (Checkout/Pix/preapproval), webhook HMAC, LGPD | ✅ |
-| 5 | Polimento UX, acessibilidade, CI, documentação de go-live | ✅ |
+| Frente | Situação |
+| --- | --- |
+| Fundação, schema, RLS, busca vetorial, isolamento entre contas | ✅ |
+| Onboarding em 90s: leitura do site, cores da logo, DNA da marca, 3 personas, Ficha Viva (ofertas, contraste, voz do cliente) | ✅ |
+| Estúdio: 6 formatos + presets ilustrados, Stories + WhatsApp, vídeos IA 3×10s | ✅ |
+| Co-Direção Criativa IA (eyebrow, `==destaque==`, selos de dado, prompt fotográfico por slide) | ✅ |
+| Diretor de Arte v4: 5 blueprints editoriais por geração + troca gratuita no editor | ✅ |
+| Editor em camadas com exportação PNG 1:1 (mobile e desktop) e Capas A/B | ✅ |
+| Planejador 30 dias, Campanha 360°, envio em lote para a Agenda | ✅ |
+| Radar de concorrentes com memória competitiva, Radar Google/IAs (GEO Score) | ✅ |
+| Brand Book PDF, estudo de público IBGE (Censo 2022) | ✅ |
+| Mercado Pago (assinatura + Pix avulso), webhook HMAC, cupons, console `/admin` | ✅ |
+| LGPD: exportação e exclusão real; Termos e Privacidade revisados em 02/12/2026 | ✅ |
 
 Verificação automatizada atual:
 
 ```
-23 arquivos de teste · 237 testes passando
+41 arquivos de teste · 425 testes passando
 tsc --noEmit .............. 0 erros
-eslint . .................. 0 erros, 0 avisos
-next build ................ 26 rotas compiladas
-npm run verify:licenses ... APROVADO
+eslint . .................. 0 erros
+next build ................ 55 rotas compiladas
 ```
 
 ---
@@ -150,21 +156,26 @@ START → brandContext → [researchSeoGeo] → banditSelector → contentGenera
 
 ## 6. Créditos e planos
 
-| Ativo | Créditos |
+Fonte única: `src/lib/pricing.ts`.
+
+| Formato | Créditos |
 | --- | --- |
-| `short_script_kit`, `typo_carousel`, análise SERP | 1 |
-| `single_creative` | 2 |
-| `hybrid_carousel`, `lp_copy` | 3 |
-| `geo_article` | 5 |
+| Roteiro (`short_script_kit`), carrossel editorial (`typo_carousel`), pesquisa Google | 1 |
+| Roteiro Vídeos IA 3×10s / Stories + WhatsApp | 2 |
+| Post único (`single_creative`), análise de marca, análise de concorrente | 2 |
+| Página de vendas (`lp_copy`) | 3 |
+| Carrossel ilustrado 5 slides · 2 IA / 7 slides · 3 IA / storytelling 6 IA | 4 / 6 / 10 |
+| Artigo Google & IAs (`geo_article`, pesquisa inclusa) | 5 |
 
 | Plano | Preço | Créditos/mês | Marcas |
 | --- | --- | --- | --- |
-| Essencial | R$ 49,90 | 120 | 1 |
-| Crescimento Pro | R$ 119,90 | 360 | 3 |
-| Agência Escala | R$ 269,90 | 1.000 | 10 |
+| Kitefy Start (`essential`) | R$ 49,90 | 120 | 1 |
+| Kitefy Lift (`pro`) | R$ 139,90 | 360 | 3 |
+| Kitefy Flow (`agency`) | R$ 299,90 | 800 | 10 |
 
-O débito acontece **apenas após a aprovação humana**, em transação com `FOR UPDATE`
-(`consume_credits`). Falha técnica gera estorno.
+Recargas avulsas via Pix: +50 cr (R$ 30,00) e +100 cr (R$ 50,00). O débito é atômico no início
+da geração (`consume_credits` com `FOR UPDATE`) e falha técnica gera estorno automático. Trocar a
+direção de arte no editor não consome créditos.
 
 ---
 

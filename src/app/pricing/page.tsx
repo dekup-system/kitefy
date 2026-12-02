@@ -30,15 +30,15 @@ export const metadata: Metadata = {
 };
 
 const ASSET_LABEL: Record<string, string> = {
-  short_script_kit: "Roteiro curto + 3 ganchos A/B",
-  typo_carousel: "Carrossel tipográfico (7–10 slides)",
-  serp_analysis: "Análise SERP/GEO avulsa",
-  brand_analysis: "Análise completa de marca e estudo de público (IBGE + Personas)",
-  competitor_analysis: "Análise comparativa de concorrente direto com IA + conceitos aplicáveis",
-  single_creative: "Criativo único com imagem",
-  hybrid_carousel: "Carrossel ilustrado (5 slides · 2 IA / 7 slides · 3 IA = 6 cr)",
-  lp_copy: "Pack de landing page",
-  geo_article: "Artigo GEO (1.500–2.500 palavras)",
+  short_script_kit: "Roteiro Reels/TikTok com 3 aberturas para testar",
+  typo_carousel: "Carrossel editorial (7–10 slides)",
+  serp_analysis: "Pesquisa de dúvidas reais do Google (opcional)",
+  brand_analysis: "Análise completa de marca + estudo de público (IBGE e personas)",
+  competitor_analysis: "Análise de concorrente direto com ideias aplicáveis",
+  single_creative: "Post único com imagem",
+  hybrid_carousel: "Carrossel ilustrado com IA (5 slides; 7 slides = 6 cr; storytelling 6 imagens = 10 cr)",
+  lp_copy: "Textos de página de vendas",
+  geo_article: "Artigo para Google e IAs (1.500–2.500 palavras)",
 };
 
 export default function PricingPage() {
@@ -66,8 +66,8 @@ export default function PricingPage() {
             Preço claro, crédito transparente.
           </h1>
           <p className="mt-4 text-pretty text-[1.0625rem] leading-relaxed text-brand-navy-soft">
-            Sem taxa de setup e sem contrato longo. O consumo é por geração conforme o formato, com
-            estorno 100% automático em caso de falha técnica.
+            Sem taxa de setup e sem fidelidade. Cada formato consome créditos de acordo com a
+            tabela abaixo; se houver falha técnica, os créditos voltam automaticamente.
           </p>
         </div>
 
@@ -109,9 +109,9 @@ export default function PricingPage() {
 
         <section aria-labelledby="creditos-title" className="mt-14">
           <h2 id="creditos-title" className="text-xl font-semibold tracking-tight text-brand-navy">
-            Custo por tipo de ativo
+            Créditos por formato
           </h2>
-          <div className="mt-4 overflow-hidden rounded-xl border border-brand-border bg-white">
+          <div className="mt-4 overflow-x-auto rounded-xl border border-brand-border bg-white">
             <table className="w-full text-sm">
               <caption className="sr-only">
                 Créditos consumidos por tipo de ativo na Kitefy
@@ -182,7 +182,7 @@ export default function PricingPage() {
           <p className="text-sm text-[var(--brand-text-muted-strong)]">
             Dúvida sobre qual pacote começar? O Start existe para validar com risco baixo.
           </p>
-          <div className="flex gap-3">
+          <div className="flex flex-col gap-3 sm:flex-row">
             <Link href="/login" className="kitefy-cta">
               Começar agora
             </Link>

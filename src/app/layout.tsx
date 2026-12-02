@@ -1,4 +1,4 @@
-import type { Metadata, Viewport } from "next";
+﻿import type { Metadata, Viewport } from "next";
 import { Caveat, Playfair_Display, Space_Grotesk } from "next/font/google";
 import { GeistSans } from "geist/font/sans";
 import { GeistMono } from "geist/font/mono";
@@ -134,7 +134,7 @@ const siteSchema = {
         "Estúdio web de marketing digital orgânico e GEO (Generative Engine Optimization): extrai o perfil da marca via URL e entrega roteiros com 3 ganchos A/B, carrosséis prontos, landing pages e artigos GEO com Schema.org validado.",
       featureList: [
         "Diagnóstico de marca em 90 segundos a partir da URL do site",
-        "Roteiros graváveis com 3 ganchos A/B selecionados por Thompson Sampling",
+        "Roteiros graváveis com 3 aberturas A/B que aprendem com seus resultados",
         "Carrosséis prontos de 7 a 10 slides com identidade visual da marca",
         "Artigos GEO de 1.500 a 2.500 palavras com JSON-LD Schema.org validado",
         "Pacote Google pronto para download (sitemap.xml, robots.txt para IAs e index.html)",

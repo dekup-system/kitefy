@@ -59,11 +59,13 @@ const initialState: AuthActionState = {};
 export function LoginForm({
   next,
   oauthError,
+  initialTab = "signin",
 }: {
   next: string;
   oauthError?: string;
+  initialTab?: "signin" | "signup";
 }) {
-  const [tab, setTab] = useState<"signin" | "signup">("signin");
+  const [tab, setTab] = useState<"signin" | "signup">(initialTab);
   const [signInState, signIn, signInPending] = useActionState(signInAction, initialState);
   const [signUpState, signUp, signUpPending] = useActionState(signUpAction, initialState);
   const [magicState, magicLink, magicPending] = useActionState(sendMagicLinkAction, initialState);

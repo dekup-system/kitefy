@@ -3,6 +3,17 @@
 Projeto: `C:\Users\mtres\Documents\brandpulse` · repo `github.com/dekup-system/kitefy` · branch `main`
 Produção: `https://www.kitefy.com.br`
 
+## Atualização 02/12/2026
+
+- Agência Modelo v4 (`b1791c8`): Co-Direção Criativa IA, 5 blueprints editoriais por geração,
+  grifo 1:1 no PNG, Ficha Viva da Marca (ofertas, contraste, voz do cliente) e memória competitiva.
+- Home reescrita com comparativo contra concorrentes, 3 passos, FAQ e menu mobile.
+- Termos de Uso e Política de Privacidade reescritos conforme o estado atual (operadores: Supabase,
+  Vercel, DeepSeek, Google, SiliconFlow, Serper, Mercado Pago, Resend, IBGE).
+- **Pendente do responsável legal:** confirmar razão social/CNPJ da M3D Multidev e criar as caixas
+  `contato@kitefy.com.br` e `privacidade@kitefy.com.br` citadas nos documentos.
+- Testes: 41 arquivos · 425 testes.
+
 Commits desta sessão: `bf512a2` (painel do usuário), `fb019f1` (perfis de marca), o commit do
 Pacote Google e o do console administrativo no topo do histórico (`git log -1`).
 Base anterior: `b645ce1`.

@@ -1,4 +1,4 @@
-# Dependências e licenças
+﻿# Dependências e licenças
 
 Auditoria executável: `npm run verify:licenses` (falha o CI se encontrar AGPL/SSPL/GPL forte ou
 os pacotes proibidos).
@@ -82,7 +82,7 @@ Resultado atual: **APROVADO** — 0 pacotes proibidos, 0 licença copyleft forte
 
 - **Situação**: o `sharp` traz binários de plataforma (`libvips`) sob LGPL-3.0-or-later.
 - **Por que é aceitável**: LGPL é copyleft fraco; usamos como módulo separado, sem modificar nem
-  distribuir derivado estático do nosso código. Nada do BrandPulse passa a ser LGPL.
+  distribuir derivado estático do nosso código. Nada do Kitefy passa a ser LGPL.
 - **Regra no script**: o regex `(?<!L)GPL-[23]` reprova GPL-2/3 mas libera LGPL; AGPL/SSPL/BUSL
   continuam reprovados.
 - **Alternativa** se o jurídico exigir: substituir `sharp` pela conversão JPEG nativa do
@@ -91,7 +91,7 @@ Resultado atual: **APROVADO** — 0 pacotes proibidos, 0 licença copyleft forte
 ### 4.3 `satori` e `@resvg/resvg-js` — MPL-2.0
 
 - Copyleft fraco **por arquivo**: usamos as bibliotecas sem alterar seus arquivos.
-- Nenhuma obrigação de abrir o código do BrandPulse; basta preservar avisos de licença na
+- Nenhuma obrigação de abrir o código do Kitefy; basta preservar avisos de licença na
   distribuição de binários — o `package-lock.json` já registra origem e versão.
 
 ---

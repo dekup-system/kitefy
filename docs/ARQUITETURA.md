@@ -1,4 +1,4 @@
-# Arquitetura — BrandPulse Organic & GEO Studio
+﻿# Arquitetura — Kitefy
 
 Este documento registra **decisões**, não tutoriais. Onde houver trade-off, ele está explícito.
 
@@ -15,7 +15,7 @@ Este documento registra **decisões**, não tutoriais. Onde houver trade-off, el
    módulos `ee/` proprietários no caminho crítico.
 4. **Custo previsível.** Renderização programática (Satori/resvg) em vez de geração de imagem
    por padrão; modelo econômico para kits, modelo de qualidade só onde há retorno (GEO/LP).
-5. **Tudo é testável offline.** Mock determinístico + PGlite permitem rodar 232 testes sem
+5. **Tudo é testável offline.** Mock determinístico + PGlite permitem rodar 425 testes sem
    Docker, sem chave e sem rede.
 
 ---

@@ -10,12 +10,12 @@ import { getSessionContext, createSupabaseServerClient } from "@/lib/supabase/se
 export const metadata: Metadata = { title: "Privacidade e dados" };
 
 const INVENTORY = [
-  { item: "Perfil da marca", detail: "nome, site, ICP, tom de voz, cores, fatos verificáveis" },
-  { item: "Conhecimento indexado", detail: "trechos de documentos e posts vencedores (vetores)" },
-  { item: "Ativos gerados", detail: "roteiros, carrosséis, artigos, legendas e JSON-LD" },
-  { item: "Telemetria", detail: "impressões, views de 3s, retenção, saves, citações em IA" },
-  { item: "Créditos", detail: "extrato de débitos e estornos (mantido anonimizado após exclusão)" },
-  { item: "Histórico do agente", detail: "checkpoints do LangGraph, apagados via deleteThread" },
+  { item: "Perfil da marca", detail: "nome, site, logomarca, cores, público, tom de voz, ofertas e fatos" },
+  { item: "Base de conhecimento", detail: "trechos dos seus materiais e dos posts que performaram bem" },
+  { item: "Conteúdos criados", detail: "carrosséis, roteiros, artigos, campanhas, planejamentos e legendas" },
+  { item: "Resultados", detail: "métricas que você informa, importa por planilha ou envia pelo GA4" },
+  { item: "Créditos", detail: "extrato de usos e estornos (mantido anonimizado após exclusão)" },
+  { item: "Histórico de geração", detail: "etapas internas de cada criação, apagadas junto com o conteúdo" },
 ];
 
 export default async function PrivacyPage() {
@@ -33,18 +33,18 @@ export default async function PrivacyPage() {
     <div className="mx-auto max-w-3xl space-y-6">
       <PageHeader
         title="Privacidade e seus dados"
-        description="LGPD Art. 18: acesso, correção e eliminação. Sem letras miúdas — exportação e exclusão funcionam de verdade."
+        description="Veja o que guardamos, baixe uma cópia completa ou exclua seus dados quando quiser (LGPD, art. 18)."
       />
 
       <Card>
         <CardHeader>
           <CardTitle className="flex items-center gap-2 text-sm">
             <Download className="size-4" aria-hidden="true" />
-            Exportar tudo (JSON)
+            Baixar uma cópia dos meus dados
           </CardTitle>
           <CardDescription>
-            Inclui marca, conhecimento (sem vetores), ativos, telemetria, extrato de créditos e
-            assinatura. Payloads de webhook de pagamento não entram: contêm dados de terceiros.
+            Arquivo completo com marcas, conteúdos, resultados, extrato de créditos e assinatura.
+            Guarde-o antes de excluir qualquer coisa.
           </CardDescription>
         </CardHeader>
         <CardContent>
@@ -63,7 +63,7 @@ export default async function PrivacyPage() {
             O que armazenamos
           </CardTitle>
           <CardDescription>
-            Minimização de dados: nada de biometria, nada de token social, nada de áudio de voz.
+            Guardamos só o necessário: nada de biometria, nada de senha de rede social, nada de voz.
           </CardDescription>
         </CardHeader>
         <CardContent>
@@ -87,16 +87,14 @@ export default async function PrivacyPage() {
         </CardHeader>
         <CardContent className="space-y-2 text-sm text-muted-foreground">
           <p>
-            Não coletamos imagem facial nem amostra de voz. Não há avatar digital, lip-sync, TTS ou
-            clonagem de voz em nenhuma rota.
+            Não coletamos imagem facial nem amostra de voz, e não criamos avatares ou vozes sintéticas.
           </p>
           <p>
-            Não conectamos Instagram, TikTok, LinkedIn, X ou YouTube. Nenhum token social é
-            solicitado ou armazenado.
+            Não pedimos login nem senha de Instagram, TikTok, LinkedIn, X ou YouTube.
           </p>
           <p>
-            Não usamos seus dados para treinar modelos. Chaves de API são lidas apenas no servidor e
-            nunca vão para o bundle do cliente.
+            Seus dados não são usados para treinar modelos de IA. Cada conta é isolada das demais
+            no banco de dados.
           </p>
         </CardContent>
       </Card>

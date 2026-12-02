@@ -12,20 +12,21 @@ export const metadata: Metadata = {
 };
 
 const HIGHLIGHTS = [
-  { icon: Zap, text: "Primeiro ativo em menos de 90 segundos, sem tour bloqueante." },
-  { icon: CheckCircle2, text: "Roteiros, carrosséis ilustrados com IA e artigos GEO com padrão de marca." },
-  { icon: ShieldCheck, text: "Revisão CONAR automática, sem conectar redes sociais." },
+  { icon: Zap, text: "Sua marca configurada em 90 segundos a partir do site ou Instagram." },
+  { icon: CheckCircle2, text: "Carrosséis editáveis em camadas, roteiros, campanhas de 30 dias e artigos para Google e IAs." },
+  { icon: ShieldCheck, text: "Revisão publicitária (CONAR) automática, sem pedir a senha das suas redes sociais." },
 ];
 
 export default async function LoginPage({
   searchParams,
 }: {
-  searchParams: Promise<{ error?: string; next?: string }>;
+  searchParams: Promise<{ error?: string; next?: string; mode?: string }>;
 }) {
   const session = await getSessionContext().catch(() => null);
   if (session) redirect("/app");
 
   const params = await searchParams;
+  const initialTab = params.mode === "signup" ? "signup" : "signin";
   const error = params.error ? decodeURIComponent(params.error) : undefined;
   const next = params.next ?? "/app";
 
@@ -72,7 +73,7 @@ export default async function LoginPage({
             </p>
           </div>
 
-          <LoginForm next={next} oauthError={error} />
+          <LoginForm next={next} oauthError={error} initialTab={initialTab} />
 
           <p className="text-center text-xs text-muted-foreground">
             Ainda não conhece?{" "}
