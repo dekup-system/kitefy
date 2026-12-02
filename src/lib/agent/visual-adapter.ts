@@ -11,6 +11,7 @@ import {
   type RenderedAsset,
 } from "@/lib/visual";
 import { generateEditorialImageDataUrl, isLiveImageGenerationEnabled } from "@/lib/visual/image-gen";
+import { resolveNicheArtDirection } from "@/lib/visual/niche-design-intelligence";
 import type { CarouselOutput, SingleCreativeOutput } from "@/lib/ai/content-schemas";
 import type { HybridCarouselPreset } from "@/lib/pricing";
 import type { CreativeVisualUniverse } from "@/lib/ai/marketing-knowledge";
@@ -212,6 +213,9 @@ export async function renderAndUploadVisuals(input: RenderVisualInput): Promise<
 
       // Geração sequencial para evitar rate-limit (HTTP 429) no provedor de imagem IA.
       // Incorpora o universo visual rotacionado pelo Orquestrador para evitar imagens repetidas.
+      const nicheArt = resolveNicheArtDirection(
+        `${input.brand.brand_name} ${input.brand.icp_description ?? ""} ${slides.map((s) => s.title).join(" ")}`,
+      );
       const universePrefix = input.visualUniverse?.promptDirective
         ? `${input.visualUniverse.promptDirective}. `
         : "";
@@ -225,8 +229,13 @@ export async function renderAndUploadVisuals(input: RenderVisualInput): Promise<
         }
         const direction = artDirectionBySlot[slotOrder % artDirectionBySlot.length]!;
         slotOrder += 1;
+        // Prioriza o prompt fotográfico em inglês co-dirigido pelo LLM (evitando jogar frases abstratas em PT-BR no modelo de imagem)
+        const sceneCore =
+          slide.image_prompt && slide.image_prompt.trim().length >= 16
+            ? slide.image_prompt.trim()
+            : `Editorial visual scene representing: ${slide.title}`;
         const img = await generateEditorialImageDataUrl({
-          prompt: `${slide.title}. ${slide.body}. ${universePrefix}${direction}. Brand: ${input.brand.brand_name}`,
+          prompt: `${sceneCore}. ${nicheArt.photographyMood}. ${universePrefix}${direction}. Generous clean negative space for editorial typography, strictly no text`,
           aspectRatio: idx === 0 ? "3:4" : "4:3",
           brandPrimaryHex: tokens.primary,
         });

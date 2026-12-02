@@ -31,6 +31,13 @@ export function BrandForm({ brand }: { brand: BrandProfileRow }) {
     .map((fact) => (fact.source_url ? `${fact.claim} | ${fact.source_url}` : fact.claim))
     .join("\n");
 
+  const defaultOffersText = (brand.tone_of_voice?.signature_offers ?? [])
+    .map((offer) => (offer.promise ? `${offer.name} | ${offer.promise}` : offer.name))
+    .join("\n");
+
+  const defaultVocText = (brand.tone_of_voice?.voc_quotes ?? []).join("\n");
+  const competitorGapsMemory = brand.tone_of_voice?.competitor_gaps_memory ?? [];
+
   return (
     <form action={action} className="space-y-6">
       <input type="hidden" name="brandId" value={brand.id} />
@@ -302,6 +309,50 @@ export function BrandForm({ brand }: { brand: BrandProfileRow }) {
         </div>
 
         <Field
+          htmlFor="marketEnemy"
+          label="Prática ruim do mercado que sua marca combate (Posicionamento por Contraste)"
+          hint="Cria contraste imediato nos ganchos sem citar concorrentes pelo nome."
+        >
+          <Input
+            id="marketEnemy"
+            name="marketEnemy"
+            defaultValue={brand.tone_of_voice?.market_enemy ?? ""}
+            maxLength={320}
+            placeholder="Ex.: Tratamentos padronizados de 15 minutos sem diagnóstico real"
+          />
+        </Field>
+
+        <Field
+          htmlFor="offersText"
+          label="Catálogo de Ofertas / Produtos Principais (1 por linha: Nome | Promessa)"
+          hint="Ficam disponíveis com 1 clique ao criar conteúdos no Estúdio."
+        >
+          <Textarea
+            id="offersText"
+            name="offersText"
+            defaultValue={defaultOffersText}
+            rows={3}
+            maxLength={1400}
+            placeholder={"Consulta Diagnóstica 360° | Mapa completo e plano de 90 dias\nAcompanhamento Mensal | Ajustes quinzenais sem fidelidade"}
+          />
+        </Field>
+
+        <Field
+          htmlFor="vocQuotesText"
+          label="Voz Real do Cliente — Dúvidas de WhatsApp e Frases Literais (1 por linha)"
+          hint="Expressões reais que seus clientes usam ao procurar você. Deixam os ganchos muito mais humanos."
+        >
+          <Textarea
+            id="vocQuotesText"
+            name="vocQuotesText"
+            defaultValue={defaultVocText}
+            rows={3}
+            maxLength={1600}
+            placeholder={"Já tentei de tudo e nada segura o resultado\nTenho receio de ficar artificial\nQuanto tempo leva para eu ver diferença?"}
+          />
+        </Field>
+
+        <Field
           htmlFor="objectionsText"
           label="Principais objeções dos clientes (1 por linha)"
           hint="O estúdio antecipa e derruba essas objeções em carrosséis, roteiros e LPs."
@@ -315,6 +366,22 @@ export function BrandForm({ brand }: { brand: BrandProfileRow }) {
             placeholder={"Acho caro contratar agora\nJá tentei agência antes e não deu retorno"}
           />
         </Field>
+
+        {competitorGapsMemory.length > 0 ? (
+          <div className="rounded-md border border-border/80 bg-background/80 p-3">
+            <p className="text-xs font-semibold text-foreground">
+              Memória Competitiva ativa ({competitorGapsMemory.length} lacunas mapeadas)
+            </p>
+            <p className="mt-0.5 text-[11px] text-muted-foreground">
+              Extraídas automaticamente das suas análises de concorrentes e cruzadas nos conteúdos:
+            </p>
+            <ul className="mt-1.5 list-disc space-y-0.5 pl-4 text-xs text-muted-foreground">
+              {competitorGapsMemory.slice(0, 4).map((gap) => (
+                <li key={gap}>{gap}</li>
+              ))}
+            </ul>
+          </div>
+        ) : null}
 
         <div className="grid gap-3 pt-1 sm:grid-cols-2">
           <Field htmlFor="formality" label="Formal (1) ↔ Casual (10)">

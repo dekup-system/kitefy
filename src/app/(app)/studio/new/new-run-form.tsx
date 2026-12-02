@@ -108,6 +108,13 @@ function buildQuickIdeas(brand?: BrandOption): { label: string; text: string }[]
 
 function deriveBrandDefaultProduct(brand?: BrandOption): string {
   if (!brand) return "";
+  const firstOffer = brand.tone_of_voice?.signature_offers?.[0];
+  if (firstOffer?.name?.trim()) {
+    const formatted = firstOffer.promise?.trim()
+      ? `${firstOffer.name.trim()} — ${firstOffer.promise.trim()}`
+      : firstOffer.name.trim();
+    return formatted.slice(0, 180);
+  }
   const uvp = brand.tone_of_voice?.uvp?.trim();
   if (uvp && uvp.length >= 6) return uvp.slice(0, 180);
   const firstFact = brand.entity_facts?.[0]?.claim?.trim();
@@ -173,6 +180,7 @@ export function NewRunForm({
 
   const currentBrand = brands.find((b) => b.id === brandId) ?? brands[0];
   const personas = currentBrand?.tone_of_voice?.audience_study?.personas ?? [];
+  const signatureOffers = currentBrand?.tone_of_voice?.signature_offers ?? [];
   const quickIdeas = buildQuickIdeas(currentBrand);
 
   const resolvedAssetType: AssetType =
@@ -445,6 +453,37 @@ export function NewRunForm({
           ))}
         </div>
       </section>
+
+      {/* 4. Qual oferta destacar? (exibe automaticamente quando a marca tem catálogo na Ficha Viva) */}
+      {signatureOffers.length > 0 ? (
+        <section className="space-y-2.5">
+          <span className="text-sm font-semibold text-foreground">Qual oferta ou serviço destacar?</span>
+          <div className="flex flex-wrap gap-2">
+            {signatureOffers.map((offer) => {
+              const formatted = offer.promise?.trim()
+                ? `${offer.name.trim()} — ${offer.promise.trim()}`
+                : offer.name.trim();
+              const active = product.trim() === formatted;
+              return (
+                <button
+                  key={offer.name}
+                  type="button"
+                  onClick={() => setProduct(formatted)}
+                  aria-pressed={active}
+                  title={offer.promise ?? offer.name}
+                  className={`rounded-full border px-3.5 py-1.5 text-xs font-medium transition-colors ${
+                    active
+                      ? "border-brand-signal bg-brand-signal/10 text-foreground"
+                      : "border-border bg-card text-muted-foreground hover:border-foreground/40 hover:text-foreground"
+                  }`}
+                >
+                  {offer.name}
+                </button>
+              );
+            })}
+          </div>
+        </section>
+      ) : null}
 
       {/* Ajustes opcionais recolhidos para manter a tela limpa */}
       <div className="border-t border-border pt-4">

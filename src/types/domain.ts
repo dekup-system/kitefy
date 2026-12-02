@@ -293,6 +293,11 @@ export interface CompetitorRadarEntry {
   lastAnalyzedAt?: string | null;
 }
 
+export interface SignatureOffer {
+  name: string;
+  promise?: string;
+}
+
 export interface ToneOfVoice {
   archetype?: string;
   descriptors?: string[];
@@ -309,6 +314,12 @@ export interface ToneOfVoice {
   uvp?: string;
   contrarian_thesis?: string;
   objections?: string[];
+  /** Briefing Vivo de Agência: ofertas-chefe, inimigo de mercado (contraste) e frases reais de clientes (VoC). */
+  signature_offers?: SignatureOffer[];
+  market_enemy?: string;
+  voc_quotes?: string[];
+  /** Lacunas competitivas detectadas e memorizadas nas análises de concorrentes. */
+  competitor_gaps_memory?: string[];
   /** Perfil socioeconômico brasileiro (Critério Brasil ABEP) + Jobs-to-be-Done. */
   abep_class?: AbepClass;
   jtbd_functional?: string;
@@ -388,6 +399,12 @@ export interface CarouselSlide {
   index: number;
   title: string;
   body: string;
+  /** Etiqueta editorial curta de contexto (ex.: "MITO #1", "PASSO 02", "PROVA REAL"). */
+  eyebrow?: string;
+  /** Selo curto de dado/prova para destaque gráfico (ex.: "48h de maturação", "3 etapas"). */
+  stat_badge?: string;
+  /** Prompt fotográfico editorial dedicado (em inglês) para slides ilustrados por IA. */
+  image_prompt?: string;
   /** Instrução de composição visual para o renderizador. */
   layout: "cover" | "point" | "data" | "quote" | "cta";
   /** Caminho/URL de imagem IA opcional (hybrid_carousel). */

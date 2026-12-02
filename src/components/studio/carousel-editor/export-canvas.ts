@@ -253,9 +253,8 @@ export async function exportEditableSlideToPng(
         `${(block.letterSpacing * scaleFactor).toFixed(2)}px`;
     }
 
-    const cleanText = block.text.replace(/==(.+?)==/g, "$1");
-    const lines = wrapText(ctx, cleanText, Math.max(80, bw - padX * 2));
-    const totalTextH = lines.length * lineHeightPx;
+    const wrappedLines = wrapStyledTokens(ctx, block.text, Math.max(80, bw - padX * 2));
+    const totalTextH = wrappedLines.length * lineHeightPx;
     const boxH =
       block.height > 0
         ? Math.max((block.height / 100) * height, totalTextH + padY * 2)
@@ -273,26 +272,55 @@ export async function exportEditableSlideToPng(
       ctx.stroke();
     }
 
-    if (block.shadowIntensity > 0) {
-      ctx.shadowColor = `rgba(0, 0, 0, ${block.shadowIntensity / 100})`;
-      ctx.shadowOffsetX = block.shadowX * scaleFactor;
-      ctx.shadowOffsetY = block.shadowY * scaleFactor;
-      ctx.shadowBlur = block.shadowBlur * scaleFactor;
-    }
-
-    ctx.fillStyle = block.color;
     ctx.textBaseline = "top";
-    ctx.textAlign = block.align;
+    ctx.textAlign = "left";
+    const spaceW = ctx.measureText(" ").width;
 
-    const textAnchorX =
-      block.align === "center"
-        ? bx + bw / 2
-        : block.align === "right"
-          ? bx + bw - padX
-          : bx + padX;
+    wrappedLines.forEach((tokens, i) => {
+      const lineY = by + padY + i * lineHeightPx;
+      const lineWidth = tokens.reduce(
+        (acc, tok, idxTok) => acc + ctx.measureText(tok.word).width + (idxTok > 0 ? spaceW : 0),
+        0,
+      );
+      let cursorX =
+        block.align === "center"
+          ? bx + bw / 2 - lineWidth / 2
+          : block.align === "right"
+            ? bx + bw - padX - lineWidth
+            : bx + padX;
 
-    lines.forEach((line, i) => {
-      ctx.fillText(line, textAnchorX, by + padY + i * lineHeightPx);
+      for (const tok of tokens) {
+        const w = ctx.measureText(tok.word).width;
+        if (tok.highlight && tok.word.length > 0) {
+          ctx.save();
+          ctx.shadowColor = "transparent";
+          ctx.fillStyle = block.highlightColor || "#FD3E01";
+          roundRect(
+            ctx,
+            cursorX - 4 * scaleFactor,
+            lineY - 1 * scaleFactor,
+            w + 8 * scaleFactor,
+            fontSize * 1.14,
+            5 * scaleFactor,
+          );
+          ctx.fill();
+          ctx.fillStyle = "#FFFFFF";
+          ctx.fillText(tok.word, cursorX, lineY);
+          ctx.restore();
+        } else {
+          ctx.save();
+          if (block.shadowIntensity > 0) {
+            ctx.shadowColor = `rgba(0, 0, 0, ${block.shadowIntensity / 100})`;
+            ctx.shadowOffsetX = block.shadowX * scaleFactor;
+            ctx.shadowOffsetY = block.shadowY * scaleFactor;
+            ctx.shadowBlur = block.shadowBlur * scaleFactor;
+          }
+          ctx.fillStyle = block.color;
+          ctx.fillText(tok.word, cursorX, lineY);
+          ctx.restore();
+        }
+        cursorX += w + spaceW;
+      }
     });
     ctx.restore();
   }
@@ -336,24 +364,58 @@ function loadImage(src: string): Promise<HTMLImageElement> {
   });
 }
 
-function wrapText(ctx: CanvasRenderingContext2D, text: string, maxWidth: number): string[] {
+interface StyledWordToken {
+  word: string;
+  highlight: boolean;
+}
+
+function tokenizeParagraph(para: string): StyledWordToken[] {
+  const parts = para.split(/(==.+?==)/g);
+  const tokens: StyledWordToken[] = [];
+  for (const part of parts) {
+    if (!part) continue;
+    const isHighlight = part.startsWith("==") && part.endsWith("==") && part.length > 4;
+    const inner = isHighlight ? part.slice(2, -2) : part;
+    for (const w of inner.split(/\s+/)) {
+      if (w) tokens.push({ word: w, highlight: isHighlight });
+    }
+  }
+  return tokens;
+}
+
+function wrapStyledTokens(
+  ctx: CanvasRenderingContext2D,
+  text: string,
+  maxWidth: number,
+): StyledWordToken[][] {
   const paragraphs = text.split("\n");
-  const result: string[] = [];
+  const lines: StyledWordToken[][] = [];
+  const spaceW = ctx.measureText(" ").width;
+
   for (const para of paragraphs) {
-    const words = para.split(/\s+/);
-    let current = "";
-    for (const word of words) {
-      const test = current ? `${current} ${word}` : word;
-      if (ctx.measureText(test).width > maxWidth && current) {
-        result.push(current);
-        current = word;
+    const words = tokenizeParagraph(para);
+    if (words.length === 0) {
+      lines.push([]);
+      continue;
+    }
+    let currentLine: StyledWordToken[] = [];
+    let currentWidth = 0;
+
+    for (const tok of words) {
+      const w = ctx.measureText(tok.word).width;
+      const nextWidth = currentLine.length === 0 ? w : currentWidth + spaceW + w;
+      if (currentLine.length > 0 && nextWidth > maxWidth) {
+        lines.push(currentLine);
+        currentLine = [tok];
+        currentWidth = w;
       } else {
-        current = test;
+        currentLine.push(tok);
+        currentWidth = nextWidth;
       }
     }
-    if (current) result.push(current);
+    if (currentLine.length > 0) lines.push(currentLine);
   }
-  return result.length > 0 ? result : [""];
+  return lines.length > 0 ? lines : [[]];
 }
 
 function roundRect(

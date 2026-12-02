@@ -65,6 +65,24 @@ export function buildBrandContextBlock(brand: BrandContext): string {
     `Identidade cromática (${colorProfile.mood}): primária ${colorProfile.primaryHex}, acento ${colorProfile.accentHex}, tema ${colorProfile.theme}. ${colorProfile.semanticDirective}`,
     `Tom de voz: ${tone.archetype ?? "consultivo e direto"}; descritores: ${(tone.descriptors ?? []).join(", ") || "claro, prático, confiável"}; evitar: ${(tone.avoid ?? []).join(", ") || "clichês e termos genéricos"}.`,
     dnaVector ? `DNA Estratégico & Vetor ToV: ${dnaVector}` : "",
+    tone.market_enemy
+      ? `Posicionamento por Contraste (prática ruim do mercado contra a qual a marca se posiciona): ${tone.market_enemy}`
+      : "",
+    tone.signature_offers && tone.signature_offers.length > 0
+      ? `Catálogo de Ofertas-Chefe da marca:\n${tone.signature_offers
+          .map((o) => `- ${o.name}${o.promise ? `: ${o.promise}` : ""}`)
+          .join("\n")}`
+      : "",
+    tone.voc_quotes && tone.voc_quotes.length > 0
+      ? `Voz Real do Cliente (dúvidas reais de WhatsApp e frases literais do público — espelhe esta linguagem):\n${tone.voc_quotes
+          .map((q) => `- "${q}"`)
+          .join("\n")}`
+      : "",
+    tone.competitor_gaps_memory && tone.competitor_gaps_memory.length > 0
+      ? `Lacunas Competitivas Memorizadas (explore estes pontos fracos que os concorrentes deixam abertos):\n${tone.competitor_gaps_memory
+          .map((g) => `- ${g}`)
+          .join("\n")}`
+      : "",
     tone.reading_level ? `Nível de leitura: ${tone.reading_level}` : "",
     (tone.exemplars ?? []).length > 0
       ? `Frases aprovadas da marca (espelhe este ritmo e vocabulário):\n${(tone.exemplars ?? []).map((ex) => `- ${ex}`).join("\n")}`
@@ -129,21 +147,30 @@ export function buildSystemPrompt(assetType: AssetType): string {
     ],
     typo_carousel: [
       "",
-      "FORMATO: carrossel editorial 100% tipográfico (7 a 10 slides) com arco narrativo contínuo.",
+      "FORMATO: carrossel editorial 100% tipográfico (7 a 10 slides) com arco narrativo contínuo e co-direção de arte.",
       "- ARCO OBRIGATÓRIO: Slide 1 (cover) gera tensão/curiosidade específica do nicho; Slide 2 (point/data) mostra o problema real; Slides 3 a N-2 (point/data/quote) entregam 1 passo ou prova concreta por slide conectada ao anterior; Último slide (cta) fecha com ação direta ligada ao produto/oferta.",
-      "- Título de cada slide: no máximo 8 palavras, forte e escaneável (sem reticências preguiçosas).",
+      "- CO-DIREÇÃO CRIATIVA POR SLIDE:",
+      "  * Preencha `eyebrow` em cada slide com uma etiqueta curta de 1 a 3 palavras em CAIXA ALTA (ex.: 'MITO COMUM', 'PASSO 01', 'NA PRÁTICA', 'CONVITE').",
+      "  * Na capa (slide 1) e em 1 ou 2 slides estratégicos, envolva de 1 a 3 palavras de máximo impacto do `title` com `==palavra==` para ativar grifo editorial na cor da marca.",
+      "  * Em slides com layout `data`, preencha `stat_badge` com um selo curto e concreto (ex.: '3 etapas', '48h de preparo', 'Sem retrabalho').",
+      "- Título de cada slide: até 10 palavras fortes e escaneáveis.",
       "- Corpo de cada slide: 15 a 35 palavras objetivas — cada frase deve acrescentar informação nova, nunca repetir o título.",
       "- Layouts permitidos: cover (slide 1), point, data, quote, cta (último slide). Varie os layouts no miolo para criar ritmo.",
       "- Legenda SEO: complemente os slides com contexto adicional, primeiros 125 caracteres fortes e 4 a 6 hashtags do nicho.",
-      "- Nenhuma imagem gerada; nada de image_url.",
+      "- Nenhuma imagem gerada; nada de image_url nem image_prompt.",
     ],
     hybrid_carousel: [
       "",
-      "FORMATO: carrossel ilustrado editorial com imagens geradas por IA + diagramação variada por slide.",
+      "FORMATO: carrossel ilustrado de agência com imagens geradas por IA + co-direção de arte por slide.",
       "- Siga o arco narrativo contínuo: Capa de impacto (cover) -> Problema/tensão real -> Provas/passos práticos -> Fechamento acionável (cta).",
-      "- Título de slide com no máximo 8 palavras; corpo com 15 a 35 palavras que complementam o título sem repetição.",
+      "- CO-DIREÇÃO CRIATIVA E FOTOGRÁFICA POR SLIDE:",
+      "  * Preencha `eyebrow` em cada slide com uma etiqueta curta de 1 a 3 palavras em CAIXA ALTA (ex.: 'DIAGNÓSTICO', 'BASTIDORES', 'MÉTODO', 'PRÓXIMO PASSO').",
+      "  * Envolva 1 a 3 palavras de maior impacto do `title` na capa (e em 1 slide-chave) com `==palavra==` para ativar o grifo editorial.",
+      "  * Em slides `data`, preencha `stat_badge` com um selo curto de valor/critério (ex.: '3 critérios', 'Avaliação real').",
+      "  * OBRIGATÓRIO nos slides com `has_ai_imagery: true`: escreva `image_prompt` EM INGLÊS descrevendo uma cena fotográfica editorial concreta do nicho (ambiente/objeto real, iluminação natural/estúdio, textura, enquadramento com espaço limpo para texto, ZERO texto/letras na imagem).",
+      "- Título de slide com até 10 palavras; corpo com 15 a 35 palavras que complementam o título sem repetição.",
       "- Respeite rigorosamente a quantidade de slides e de ilustrações IA (has_ai_imagery=true) especificada no briefing do usuário.",
-      "- NUNCA invente ou preencha image_url — deixe image_url omitido (as imagens reais serão geradas automaticamente pelo motor visual).",
+      "- NUNCA invente ou preencha image_url — deixe image_url omitido (as imagens reais serão geradas automaticamente a partir do seu `image_prompt`).",
     ],
     single_creative: [
       "",
@@ -272,9 +299,31 @@ export function buildUserPrompt(input: GenerationPromptInput): string {
             })
           : "";
 
+  const personaMatch = /\(foco no público:\s*([^)]+)\)/i.exec(input.objective);
+  const targetPersonaName = personaMatch?.[1]?.trim().toLowerCase();
+  const matchedPersona = targetPersonaName
+    ? input.brand?.tone_of_voice?.audience_study?.personas?.find(
+        (p) => p.name.trim().toLowerCase() === targetPersonaName,
+      )
+    : undefined;
+
+  const surgicalPersonaBlock = matchedPersona
+    ? [
+        "",
+        `## FOCO CIRÚRGICO NA PERSONA SELECIONADA: ${matchedPersona.name} (${matchedPersona.archetype}, ${matchedPersona.ageRange}, Classe ${matchedPersona.abepClass})`,
+        `- Progresso funcional buscado: ${matchedPersona.jtbdFunctional}`,
+        `- Alívio emocional buscado: ${matchedPersona.jtbdEmotional}`,
+        `- O que já tentou e frustrou: ${matchedPersona.triedAndFailed}`,
+        `- Objeções silenciosas (responda diretamente na peça): ${matchedPersona.hiddenObjections.join(" | ")}`,
+        `- Gatilho real de decisão: ${matchedPersona.buyingTrigger}`,
+        `- Frases literais que esta persona fala (use este vocabulário): "${matchedPersona.vocPhrases.join('" / "')}"`,
+      ].join("\n")
+    : "";
+
   return [
     `Objetivo editorial: ${input.objective}`,
     `Produto/serviço a destacar no fechamento: ${input.productInput}`,
+    surgicalPersonaBlock,
     hybridDirective,
     `Ângulo principal (${input.selectedArm.angle_type}): ${mainAngleHelp}`,
     `Estrutura narrativa (${input.selectedArm.framework}): ${mainFrameworkHelp}`,

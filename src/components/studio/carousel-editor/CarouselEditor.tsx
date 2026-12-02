@@ -18,8 +18,13 @@ import {
   type EditableVectorShape,
   type VectorShapeKind,
 } from "./types";
-import { composeEditorialSlidesWithDesignAgent } from "@/lib/visual/design-agent";
-import type { ContentPayload, VisualThemeId } from "@/types/domain";
+import {
+  composeEditorialSlidesWithDesignAgent,
+  EDITORIAL_BLUEPRINTS,
+  pickBlueprintFromSeed,
+  type EditorialBlueprintId,
+} from "@/lib/visual/design-agent";
+import type { CarouselPayload, ContentPayload, VisualThemeId } from "@/types/domain";
 import { saveEditedSlidesAction } from "@/lib/studio/actions";
 
 export function CarouselEditor({
@@ -46,6 +51,9 @@ export function CarouselEditor({
   brandNicheContext?: string;
 }) {
   const router = useRouter();
+  const [activeBlueprint, setActiveBlueprint] = useState<EditorialBlueprintId>(() =>
+    pickBlueprintFromSeed(threadId),
+  );
   const [slides, setSlides] = useState<EditableSlide[]>(() =>
     composeEditorialSlidesWithDesignAgent({
       draft,
@@ -56,6 +64,7 @@ export function CarouselEditor({
       brandAccent,
       visualTheme,
       brandNicheContext,
+      seed: threadId,
     }),
   );
   const [activeIndex, setActiveIndex] = useState(0);
@@ -263,6 +272,44 @@ export function CarouselEditor({
     }
   }
 
+  function handleSwitchBlueprint(nextBp: EditorialBlueprintId) {
+    setActiveBlueprint(nextBp);
+    setSelection({ type: "none" });
+    // Preserva os textos atuais que o usuário já tenha editado nos slides ao trocar a direção de arte!
+    let mergedDraft = draft;
+    if (draft.kind === "typo_carousel" || draft.kind === "hybrid_carousel") {
+      const car = draft as CarouselPayload;
+      mergedDraft = {
+        ...car,
+        slides: car.slides.map((origSlide, idx) => {
+          const edited = slides[idx];
+          const curTitle = edited?.blocks.find((b) => b.id.endsWith("_title"))?.text;
+          const curBody = edited?.blocks.find((b) => b.id.endsWith("_body"))?.text;
+          return {
+            ...origSlide,
+            title: curTitle ?? origSlide.title,
+            body: curBody ?? origSlide.body,
+          };
+        }),
+      };
+    }
+    setSlides(
+      composeEditorialSlidesWithDesignAgent({
+        draft: mergedDraft,
+        rawBgUrls,
+        brandName,
+        brandLogoUrl,
+        brandPrimary,
+        brandAccent,
+        visualTheme,
+        brandNicheContext,
+        seed: threadId,
+        blueprintOverride: nextBp,
+        ignoreSaved: true,
+      }),
+    );
+  }
+
   function applyCoverVariant(variant: BehavioralCoverVariant) {
     setSlides((prev) =>
       prev.map((slide, idx) => {
@@ -384,6 +431,31 @@ export function CarouselEditor({
           {saveError}
         </p>
       ) : null}
+
+      {/* Seletor gratuito de Direção de Arte Editorial (5 Blueprints de Agência) */}
+      <div className="flex flex-wrap items-center gap-1.5 rounded-xl border border-border/70 bg-muted/25 px-3 py-2">
+        <span className="mr-1 text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">
+          Direção de Arte:
+        </span>
+        {EDITORIAL_BLUEPRINTS.map((bp) => {
+          const isCurrent = activeBlueprint === bp.id;
+          return (
+            <button
+              key={bp.id}
+              type="button"
+              onClick={() => handleSwitchBlueprint(bp.id)}
+              title={bp.shortDesc}
+              className={`rounded-full border px-2.5 py-1 text-[11px] font-medium transition-colors ${
+                isCurrent
+                  ? "border-brand-signal bg-brand-signal/12 text-foreground"
+                  : "border-border bg-background text-muted-foreground hover:text-foreground"
+              }`}
+            >
+              {bp.label}
+            </button>
+          );
+        })}
+      </div>
 
       {coverVariants.length > 0 ? (
         <div className="grid gap-2.5 rounded-xl border border-orange-200 bg-orange-50/60 p-3 md:grid-cols-3 dark:border-orange-900/50 dark:bg-orange-950/25">

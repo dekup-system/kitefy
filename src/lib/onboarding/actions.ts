@@ -189,6 +189,9 @@ const brandUpdateSchema = z.object({
   factsText: z.string().trim().max(3000).optional(),
   uvp: z.string().trim().max(400).optional(),
   contrarianThesis: z.string().trim().max(400).optional(),
+  marketEnemy: z.string().trim().max(400).optional(),
+  offersText: z.string().trim().max(1500).optional(),
+  vocQuotesText: z.string().trim().max(1500).optional(),
   objectionsText: z.string().trim().max(1200).optional(),
   abepClass: z.enum(["A", "B1", "B2", "C1", "C2", "DE", "misto"]).optional(),
   jtbdFunctional: z.string().trim().max(300).optional(),
@@ -224,6 +227,9 @@ export async function updateBrandAction(
     factsText: formData.get("factsText") ?? undefined,
     uvp: formData.get("uvp") ?? undefined,
     contrarianThesis: formData.get("contrarianThesis") ?? undefined,
+    marketEnemy: formData.get("marketEnemy") ?? undefined,
+    offersText: formData.get("offersText") ?? undefined,
+    vocQuotesText: formData.get("vocQuotesText") ?? undefined,
     objectionsText: formData.get("objectionsText") ?? undefined,
     abepClass: formData.get("abepClass") || undefined,
     jtbdFunctional: formData.get("jtbdFunctional") ?? undefined,
@@ -289,6 +295,31 @@ export async function updateBrandAction(
           .slice(0, 6)
       : undefined;
 
+  const signatureOffers =
+    parsed.data.offersText !== undefined
+      ? parsed.data.offersText
+          .split(/\r?\n/)
+          .map((line) => line.trim())
+          .filter((line) => line.length >= 3)
+          .slice(0, 5)
+          .map((line) => {
+            const [namePart, promisePart] = line.split("|").map((s) => s.trim());
+            return {
+              name: (namePart || line).slice(0, 90),
+              ...(promisePart ? { promise: promisePart.slice(0, 140) } : {}),
+            };
+          })
+      : undefined;
+
+  const vocQuotes =
+    parsed.data.vocQuotesText !== undefined
+      ? parsed.data.vocQuotesText
+          .split(/\r?\n/)
+          .map((line) => line.trim())
+          .filter((line) => line.length >= 5)
+          .slice(0, 6)
+      : undefined;
+
   const rawRegions = formData
     .getAll("targetRegions")
     .map((v) => String(v).trim())
@@ -314,6 +345,11 @@ export async function updateBrandAction(
         ...(parsed.data.contrarianThesis !== undefined
           ? { contrarian_thesis: parsed.data.contrarianThesis || undefined }
           : {}),
+        ...(parsed.data.marketEnemy !== undefined
+          ? { market_enemy: parsed.data.marketEnemy || undefined }
+          : {}),
+        ...(signatureOffers !== undefined ? { signature_offers: signatureOffers } : {}),
+        ...(vocQuotes !== undefined ? { voc_quotes: vocQuotes } : {}),
         ...(objections !== undefined ? { objections } : {}),
         ...(parsed.data.abepClass ? { abep_class: parsed.data.abepClass } : {}),
         ...(parsed.data.jtbdFunctional !== undefined

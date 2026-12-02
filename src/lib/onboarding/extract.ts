@@ -376,7 +376,7 @@ export async function extractBrandDraft(
           "Você é um estrategista sênior de branding e posicionamento no Brasil.",
           "Com base nos dados reais observados da marca (descrição, site e buscas), gere um DNA estratégico concreto e específico — NUNCA genérico.",
           "Responda APENAS com JSON válido neste formato exato:",
-          `{"icp_description":"descrição objetiva do público ideal (60-220 chars)","uvp":"proposta única de valor concreta","contrarian_thesis":"tese contrária ao senso comum do nicho","key_objections":["objeção 1","objeção 2","objeção 3"],"abep_class":"B1","jtbd_functional":"tarefa prática que o cliente quer resolver","jtbd_emotional":"alívio ou segurança emocional buscada","archetype":"arquétipo de voz","descriptors":["adj1","adj2","adj3"],"avoid":["evitar1","evitar2"],"exemplars":["frase modelo 1 no tom da marca","frase modelo 2"],"target_region":"cidade/estado se mencionado ou Brasil"}`,
+          `{"icp_description":"descrição objetiva do público ideal (60-220 chars)","uvp":"proposta única de valor concreta","contrarian_thesis":"tese contrária ao senso comum do nicho","market_enemy":"prática ruim ou armadilha comum do mercado contra a qual a marca se posiciona","signature_offers":[{"name":"Oferta/Produto 1","promise":"ganho concreto"},{"name":"Oferta/Produto 2","promise":"ganho concreto"}],"voc_quotes":["dúvida real que chega no WhatsApp","frase literal do cliente"],"key_objections":["objeção 1","objeção 2","objeção 3"],"abep_class":"B1","jtbd_functional":"tarefa prática que o cliente quer resolver","jtbd_emotional":"alívio ou segurança emocional buscada","archetype":"arquétipo de voz","descriptors":["adj1","adj2","adj3"],"avoid":["evitar1","evitar2"],"exemplars":["frase modelo 1 no tom da marca","frase modelo 2"],"target_region":"cidade/estado se mencionado ou Brasil"}`,
           "Valores válidos para abep_class: A, B1, B2, C1, C2, DE, misto.",
         ].join("\n"),
         prompt: [
@@ -396,6 +396,9 @@ export async function extractBrandDraft(
         icp_description: string;
         uvp: string;
         contrarian_thesis: string;
+        market_enemy: string;
+        signature_offers: { name?: string; promise?: string }[];
+        voc_quotes: string[];
         key_objections: string[];
         abep_class: AbepClass;
         jtbd_functional: string;
@@ -430,6 +433,21 @@ export async function extractBrandDraft(
             : finalTone.exemplars,
         uvp: parsedAi.uvp?.trim() || undefined,
         contrarian_thesis: parsedAi.contrarian_thesis?.trim() || undefined,
+        market_enemy: parsedAi.market_enemy?.trim() || undefined,
+        signature_offers: Array.isArray(parsedAi.signature_offers)
+          ? parsedAi.signature_offers
+              .filter((o) => typeof o?.name === "string" && o.name.trim().length >= 2)
+              .slice(0, 4)
+              .map((o) => ({
+                name: o.name!.trim().slice(0, 90),
+                ...(typeof o.promise === "string" && o.promise.trim()
+                  ? { promise: o.promise.trim().slice(0, 140) }
+                  : {}),
+              }))
+          : undefined,
+        voc_quotes: Array.isArray(parsedAi.voc_quotes)
+          ? parsedAi.voc_quotes.filter((q) => typeof q === "string" && q.trim().length >= 6).slice(0, 4)
+          : undefined,
         objections:
           Array.isArray(parsedAi.key_objections) && parsedAi.key_objections.length > 0
             ? parsedAi.key_objections.slice(0, 4)
