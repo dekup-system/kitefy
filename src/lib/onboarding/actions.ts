@@ -179,7 +179,7 @@ const HEX_COLOR = /^#[0-9a-fA-F]{6}$/;
 
 const brandUpdateSchema = z.object({
   brandId: z.string().uuid(),
-  brandName: z.string().trim().min(1).max(160),
+  brandName: z.string().trim().min(1).max(160).optional(),
   websiteUrl: z.string().trim().url().optional().or(z.literal("")),
   icpDescription: z.string().trim().max(1200).optional(),
   tone: z.string().trim().max(2000).optional(),
@@ -190,8 +190,8 @@ const brandUpdateSchema = z.object({
   uvp: z.string().trim().max(400).optional(),
   contrarianThesis: z.string().trim().max(400).optional(),
   marketEnemy: z.string().trim().max(400).optional(),
-  offersText: z.string().trim().max(1500).optional(),
-  vocQuotesText: z.string().trim().max(1500).optional(),
+  offersText: z.string().trim().max(2000).optional(),
+  vocQuotesText: z.string().trim().max(2000).optional(),
   objectionsText: z.string().trim().max(1200).optional(),
   abepClass: z.enum(["A", "B1", "B2", "C1", "C2", "DE", "misto"]).optional(),
   jtbdFunctional: z.string().trim().max(300).optional(),
@@ -212,13 +212,14 @@ export async function updateBrandAction(
   const session = await requireSessionContext();
   const supabase = await createSupabaseServerClient();
 
+  const hasWebsiteField = formData.get("websiteUrl") !== null;
   const rawWebsite = String(formData.get("websiteUrl") ?? "").trim();
   const normalizedWebsite = /^https?:\/\/?$/i.test(rawWebsite) ? "" : rawWebsite;
 
   const parsed = brandUpdateSchema.safeParse({
     brandId: formData.get("brandId"),
-    brandName: formData.get("brandName"),
-    websiteUrl: normalizedWebsite,
+    brandName: formData.get("brandName") || undefined,
+    websiteUrl: hasWebsiteField ? normalizedWebsite : undefined,
     icpDescription: formData.get("icpDescription") ?? undefined,
     tone: formData.get("tone") ?? undefined,
     primaryColor: formData.get("primaryColor") ?? "",
@@ -253,10 +254,13 @@ export async function updateBrandAction(
 
   const existing = await supabase
     .from("brand_profiles")
-    .select("tone_of_voice, visual_tokens, entity_facts")
+    .select("brand_name, website_url, icp_description, tone_of_voice, visual_tokens, entity_facts")
     .eq("id", parsed.data.brandId)
     .eq("tenant_id", session.tenantId)
     .maybeSingle<{
+      brand_name: string;
+      website_url: string | null;
+      icp_description: string | null;
       tone_of_voice: Record<string, unknown>;
       visual_tokens: Record<string, unknown>;
       entity_facts: { claim: string; source_url?: string }[];
@@ -334,12 +338,17 @@ export async function updateBrandAction(
   const update = await supabase
     .from("brand_profiles")
     .update({
-      brand_name: parsed.data.brandName,
-      website_url: parsed.data.websiteUrl || null,
-      icp_description: parsed.data.icpDescription ?? null,
+      brand_name: parsed.data.brandName ?? existing.data?.brand_name ?? "Marca",
+      website_url: hasWebsiteField
+        ? parsed.data.websiteUrl || null
+        : (existing.data?.website_url ?? null),
+      icp_description:
+        parsed.data.icpDescription !== undefined
+          ? parsed.data.icpDescription || null
+          : (existing.data?.icp_description ?? null),
       tone_of_voice: {
         ...(existing.data?.tone_of_voice ?? {}),
-        ...(descriptors.length > 0 ? { descriptors } : {}),
+        ...(parsed.data.tone !== undefined ? { descriptors } : {}),
         ...(targetRegions !== undefined ? { target_regions: targetRegions } : {}),
         ...(parsed.data.uvp !== undefined ? { uvp: parsed.data.uvp || undefined } : {}),
         ...(parsed.data.contrarianThesis !== undefined

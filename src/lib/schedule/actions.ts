@@ -23,6 +23,14 @@ export interface AssetScheduleMeta {
   note?: string | null;
 }
 
+export interface PendingScheduleSlotMeta {
+  slotId: string;
+  scheduledFor: string;
+  channel: string;
+  note?: string | null;
+  confirmedAt?: string | null;
+}
+
 const scheduleSchema = z.object({
   assetId: z.string().uuid("Salve o conteúdo na biblioteca antes de agendar."),
   threadId: z.string().optional(),
@@ -142,6 +150,87 @@ export async function unscheduleAssetAction(formData: FormData): Promise<void> {
   revalidatePath("/schedule");
   revalidatePath("/campaigns");
   if (threadId) revalidatePath(`/studio/${threadId}`);
+}
+
+/**
+ * Confirma em 1 clique um conteúdo gerado a partir do botão laranja "+ Criar agora"
+ * da Agenda Semanal, gravando-o exatamente na data e horário pré-estabelecidos
+ * e substituindo o card provisório (`planner-slot-*`).
+ */
+export async function confirmPlannerSlotScheduleAction(
+  formData: FormData,
+): Promise<{ ok: boolean; error?: string; scheduledFor?: string }> {
+  const session = await requireSessionContext();
+  const assetId = String(formData.get("assetId") ?? "").trim();
+  const threadId = String(formData.get("threadId") ?? "").trim();
+  if (!assetId) return { ok: false, error: "Conteúdo inválido." };
+
+  const supabase = await createSupabaseServerClient();
+  const { data: asset } = await supabase
+    .from("campaigns_and_assets")
+    .select("id, brand_id, content_payload")
+    .eq("id", assetId)
+    .eq("tenant_id", session.tenantId)
+    .maybeSingle<{
+      id: string;
+      brand_id: string;
+      content_payload: Record<string, unknown> | null;
+    }>();
+
+  if (!asset?.content_payload) {
+    return { ok: false, error: "Conteúdo não encontrado nesta conta." };
+  }
+
+  const pendingSlot = asset.content_payload._pendingScheduleSlot as
+    | PendingScheduleSlotMeta
+    | undefined;
+  if (!pendingSlot?.scheduledFor) {
+    return { ok: false, error: "Horário pré-definido da agenda não encontrado." };
+  }
+
+  const confirmedSchedule: AssetScheduleMeta = {
+    scheduledFor: pendingSlot.scheduledFor,
+    channel: pendingSlot.channel || "Instagram Feed",
+    reminderEmail: session.user.email ?? null,
+    emailReminderSentAt: null,
+    whatsappPhone: null,
+    note: pendingSlot.note ?? null,
+  };
+
+  const nextPayload: Record<string, unknown> = {
+    ...asset.content_payload,
+    _schedule: confirmedSchedule,
+    _pendingScheduleSlot: {
+      ...pendingSlot,
+      confirmedAt: new Date().toISOString(),
+    },
+  };
+
+  const { error: updateErr } = await supabase
+    .from("campaigns_and_assets")
+    .update({ content_payload: nextPayload })
+    .eq("id", asset.id)
+    .eq("tenant_id", session.tenantId);
+
+  if (updateErr) {
+    return { ok: false, error: `Não foi possível salvar na agenda: ${updateErr.message}` };
+  }
+
+  // Remove o slot provisório (`planner-slot-*`) para o conteúdo real assumir o lugar exato no dia/horário.
+  if (pendingSlot.slotId) {
+    await supabase
+      .from("campaigns_and_assets")
+      .delete()
+      .eq("id", pendingSlot.slotId)
+      .eq("tenant_id", session.tenantId)
+      .like("thread_id", "planner-slot-%");
+  }
+
+  revalidatePath("/schedule");
+  revalidatePath("/campaigns");
+  if (threadId) revalidatePath(`/studio/${threadId}`);
+
+  return { ok: true, scheduledFor: pendingSlot.scheduledFor };
 }
 
 /**

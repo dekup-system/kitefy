@@ -321,7 +321,8 @@ export function buildUserPrompt(input: GenerationPromptInput): string {
     : "";
 
   return [
-    `Objetivo editorial: ${input.objective}`,
+    `TEMA / PAUTA CENTRAL OBRIGATÓRIA DO DIA: ${input.objective}`,
+    "REGRA INEGOCIÁVEL DE FIDELIDADE AO TEMA: Desenvolva integralmente o tema/pauta acima do início ao fim da peça (capa, desenvolvimento e chamada final). Respeite o assunto proposto para este dia e NUNCA troque o tema por uma apresentação institucional genérica da marca.",
     `Produto/serviço a destacar no fechamento: ${input.productInput}`,
     surgicalPersonaBlock,
     hybridDirective,

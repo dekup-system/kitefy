@@ -30,8 +30,9 @@ const bodySchema = z.object({
     "geo_article",
     "lp_copy",
   ]),
-  objective: z.string().trim().min(8, "Descreva o objetivo com pelo menos 8 caracteres.").max(280),
+  objective: z.string().trim().min(8, "Descreva o objetivo com pelo menos 8 caracteres.").max(420),
   productInput: z.string().trim().min(3, "Informe o produto ou oferta.").max(280),
+  plannerSlotId: z.string().uuid().optional(),
   researchEnabled: z.boolean().default(false),
   visualFormat: z.enum(["4:5", "9:16"]).default("4:5"),
   visualStyle: z
@@ -226,6 +227,60 @@ export async function POST(request: NextRequest): Promise<NextResponse> {
         log.warn("Falha ao auto-persistir ativo após geração (mantido no checkpointer)", {
           threadId,
           message: persistErr instanceof Error ? persistErr.message : String(persistErr),
+        });
+      }
+    }
+
+    // Se a geração partiu de um card "+ Criar agora" da Agenda (`plannerSlotId`),
+    // anexa os dados da data/horário pré-definidos (`_pendingScheduleSlot`) no ativo recém-gerado
+    // para exibir o botão laranja "Salvar na agenda" no topo do Estúdio.
+    if (parsed.data.plannerSlotId) {
+      try {
+        const { data: slotRow } = await supabase
+          .from("campaigns_and_assets")
+          .select("id, thread_id, content_payload")
+          .eq("id", parsed.data.plannerSlotId)
+          .eq("tenant_id", session.tenantId)
+          .maybeSingle<{
+            id: string;
+            thread_id: string;
+            content_payload: Record<string, unknown> | null;
+          }>();
+
+        const rawSlotSched = slotRow?.content_payload?._schedule as
+          | { scheduledFor?: string; channel?: string; note?: string | null }
+          | undefined;
+
+        if (slotRow && slotRow.thread_id.startsWith("planner-slot-") && rawSlotSched?.scheduledFor) {
+          const { data: createdAsset } = await supabase
+            .from("campaigns_and_assets")
+            .select("id, content_payload")
+            .eq("thread_id", threadId)
+            .eq("tenant_id", session.tenantId)
+            .maybeSingle<{ id: string; content_payload: Record<string, unknown> | null }>();
+
+          if (createdAsset) {
+            await supabase
+              .from("campaigns_and_assets")
+              .update({
+                content_payload: {
+                  ...(createdAsset.content_payload ?? {}),
+                  _pendingScheduleSlot: {
+                    slotId: slotRow.id,
+                    scheduledFor: rawSlotSched.scheduledFor,
+                    channel: rawSlotSched.channel ?? "Instagram Feed",
+                    note: rawSlotSched.note ?? null,
+                  },
+                },
+              })
+              .eq("id", createdAsset.id)
+              .eq("tenant_id", session.tenantId);
+          }
+        }
+      } catch (slotErr) {
+        log.warn("Nao foi possivel vincular slot pendente da agenda ao ativo", {
+          threadId,
+          message: slotErr instanceof Error ? slotErr.message : String(slotErr),
         });
       }
     }

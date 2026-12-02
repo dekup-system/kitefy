@@ -32,13 +32,15 @@ export const metadata: Metadata = {
 const ASSET_LABEL: Record<string, string> = {
   short_script_kit: "Roteiro Reels/TikTok com 3 aberturas para testar",
   typo_carousel: "Carrossel editorial (7–10 slides)",
-  serp_analysis: "Pesquisa de dúvidas reais do Google (opcional)",
+  serp_analysis: "Pesquisa de dúvidas reais do Google (opcional) ou Capas A/B",
   brand_analysis: "Análise completa de marca + estudo de público (IBGE e personas)",
-  competitor_analysis: "Análise de concorrente direto com ideias aplicáveis",
+  competitor_analysis: "Análise de concorrente direto ou Radar de Presença nas IAs",
   single_creative: "Post único com imagem",
-  hybrid_carousel: "Carrossel ilustrado com IA (5 slides; 7 slides = 6 cr; storytelling 6 imagens = 10 cr)",
   lp_copy: "Textos de página de vendas",
+  hybrid_carousel: "Carrossel ilustrado com IA (5 slides; 7 slides = 6 cr; storytelling 6 imagens = 10 cr)",
   geo_article: "Artigo para Google e IAs (1.500–2.500 palavras)",
+  campaign_360: "Campanha 360° da Semana (Carrossel + Roteiro + Post + WhatsApp + E-mail)",
+  editorial_30d: "Plano Editorial 30 Dias (12 pautas estratégicas + envio em 1 clique para Agenda)",
 };
 
 export default function PricingPage() {

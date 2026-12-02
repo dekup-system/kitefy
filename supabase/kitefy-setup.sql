@@ -622,7 +622,7 @@ begin
     coalesce(new.raw_user_meta_data ->> 'brand_name', split_part(new.email, '@', 1)),
     v_slug,
     'essential',
-    10 -- créditos de boas-vindas para o primeiro ativo demonstrativo
+    20 -- créditos de teste gratuitos para novos usuários
   )
   returning id into v_tenant_id;
 
@@ -630,7 +630,7 @@ begin
   values (v_tenant_id, new.id, 'owner');
 
   insert into public.credit_ledger (tenant_id, delta, reason, reference_id)
-  values (v_tenant_id, 10, 'welcome_bonus', 'signup');
+  values (v_tenant_id, 20, 'welcome_bonus', 'signup');
 
   return new;
 end;

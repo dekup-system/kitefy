@@ -26,13 +26,18 @@ import type { BanditArmStatRow, PerformanceTelemetryRow, PlanTier } from "@/type
 
 export const metadata: Metadata = { title: "Resultados" };
 
-export default async function TelemetryPage() {
+export default async function TelemetryPage({
+  searchParams,
+}: {
+  searchParams: Promise<{ brand?: string }>;
+}) {
   const session = await getSessionContext();
   if (!session) redirect("/login");
 
+  const params = await searchParams;
   const supabase = await createSupabaseServerClient();
 
-  const [tenantQuery, brands, assets, rows, arms] = await Promise.all([
+  const [tenantQuery, brands] = await Promise.all([
     supabase
       .from("tenants")
       .select("plan_tier")
@@ -43,28 +48,41 @@ export default async function TelemetryPage() {
       .select("id, brand_name")
       .eq("tenant_id", session.tenantId)
       .order("created_at"),
-    supabase
-      .from("campaigns_and_assets")
-      .select("id, title, brand_id")
-      .eq("tenant_id", session.tenantId)
-      .in("status", ["approved", "exported"])
-      .order("created_at", { ascending: false })
-      .limit(50),
-    supabase
-      .from("performance_telemetry")
-      .select("id, channel_label, impressions, views_3s, hook_rate, retention_50_pct, saves_or_clicks, ai_citations_count, source_mode, recorded_at")
-      .eq("tenant_id", session.tenantId)
-      .order("recorded_at", { ascending: false })
-      .limit(50),
-    supabase
-      .from("bandit_arm_stats")
-      .select("arm_key, alpha, beta, pulls")
-      .eq("tenant_id", session.tenantId)
-      .order("pulls", { ascending: false })
-      .limit(12),
   ]);
 
   const brandOptions = (brands.data ?? []) as { id: string; brand_name: string }[];
+  const selectedBrand = brandOptions.find((b) => b.id === params.brand) ?? brandOptions[0];
+
+  let assetsBuilder = supabase
+    .from("campaigns_and_assets")
+    .select("id, title, brand_id")
+    .eq("tenant_id", session.tenantId)
+    .in("status", ["approved", "exported"])
+    .order("created_at", { ascending: false })
+    .limit(50);
+
+  let rowsBuilder = supabase
+    .from("performance_telemetry")
+    .select("id, channel_label, impressions, views_3s, hook_rate, retention_50_pct, saves_or_clicks, ai_citations_count, source_mode, recorded_at")
+    .eq("tenant_id", session.tenantId)
+    .order("recorded_at", { ascending: false })
+    .limit(50);
+
+  let armsBuilder = supabase
+    .from("bandit_arm_stats")
+    .select("arm_key, alpha, beta, pulls")
+    .eq("tenant_id", session.tenantId)
+    .order("pulls", { ascending: false })
+    .limit(12);
+
+  if (selectedBrand) {
+    assetsBuilder = assetsBuilder.eq("brand_id", selectedBrand.id);
+    rowsBuilder = rowsBuilder.eq("brand_id", selectedBrand.id);
+    armsBuilder = armsBuilder.eq("brand_id", selectedBrand.id);
+  }
+
+  const [assets, rows, arms] = await Promise.all([assetsBuilder, rowsBuilder, armsBuilder]);
+
   const assetOptions = (assets.data ?? []) as { id: string; title: string; brand_id: string }[];
   const allTelemetryRows = (rows.data ?? []) as Pick<
     PerformanceTelemetryRow,
@@ -89,7 +107,7 @@ export default async function TelemetryPage() {
   const planTier: PlanTier = tenantQuery.data?.plan_tier ?? "essential";
   const ga4Included = session.isPlatformAdmin || PLANS[planTier].includes.ga4Webhook;
   const ga4Endpoint = "https://www.kitefy.com.br/api/webhooks/ga4";
-  const firstBrandId = brandOptions[0]?.id ?? "<BRAND_ID>";
+  const firstBrandId = selectedBrand?.id ?? "<BRAND_ID>";
   const ga4SamplePayload = JSON.stringify(
     {
       tenantId: session.tenantId,
@@ -111,9 +129,32 @@ export default async function TelemetryPage() {
   return (
     <div className="space-y-6">
       <PageHeader
-        title="Resultados dos seus posts"
+        title={selectedBrand ? `Resultados · ${selectedBrand.brand_name}` : "Resultados dos seus posts"}
         description="Informe os números reais das suas publicações para o estúdio aprender quais aberturas mais prendem a atenção do seu público — sem conectar nem pedir senha das suas redes sociais."
       />
+
+      {brandOptions.length > 0 ? (
+        <nav aria-label="Selecionar marca dos resultados" className="flex flex-wrap items-center gap-2">
+          <span className="text-xs font-medium text-muted-foreground">Marca:</span>
+          {brandOptions.map((brand) => {
+            const active = brand.id === selectedBrand?.id;
+            return (
+              <Link
+                key={brand.id}
+                href={`/telemetry?brand=${encodeURIComponent(brand.id)}`}
+                aria-current={active ? "page" : undefined}
+                className={`inline-flex h-8 items-center rounded-full border px-3 text-xs font-medium transition-colors ${
+                  active
+                    ? "border-brand-navy bg-brand-navy text-white"
+                    : "border-border bg-card text-muted-foreground hover:text-foreground"
+                }`}
+              >
+                {brand.brand_name}
+              </Link>
+            );
+          })}
+        </nav>
+      ) : null}
 
       <div className="grid gap-3 rounded-xl border border-border bg-muted/30 p-4 text-xs leading-relaxed sm:grid-cols-3">
         <div className="space-y-1">
@@ -162,7 +203,12 @@ export default async function TelemetryPage() {
           </TabsList>
 
           <TabsContent value="registrar">
-            <TelemetryForms brands={brandOptions} assets={assetOptions} />
+            <TelemetryForms
+              key={`telemetry-forms-${selectedBrand?.id ?? "default"}`}
+              brands={brandOptions}
+              assets={assetOptions}
+              defaultBrandId={selectedBrand?.id}
+            />
           </TabsContent>
 
           <TabsContent value="ga4" className="space-y-4">

@@ -13,7 +13,7 @@ describe("Sistema de créditos atômico", () => {
     const user = await createUserWithTenant(t, "credits@ledger.test", "Créditos");
     tenantId = user.tenantId;
     userId = user.userId;
-    // Saldo inicial de 10 (welcome bonus) + 5 extras.
+    // Saldo inicial de 20 (welcome bonus) + 5 extras.
     await t.asService("select public.consume_credits($1, 5, 'manual_grant', 'test')", [tenantId]);
   });
 
@@ -26,7 +26,7 @@ describe("Sistema de créditos atômico", () => {
       "select public.consume_credits($1, -1, 'short_script_kit', 'asset-1')",
       [tenantId],
     );
-    expect(balance[0]!.consume_credits).toBe(14);
+    expect(balance[0]!.consume_credits).toBe(24);
 
     const ledger = await t.asSuperuser<{ delta: number; reason: string; reference_id: string }>(
       "select delta, reason, reference_id from public.credit_ledger where reference_id = 'asset-1'",
@@ -44,7 +44,7 @@ describe("Sistema de créditos atômico", () => {
       "select credit_balance from public.tenants where id = $1",
       [tenantId],
     );
-    expect(rows[0]!.credit_balance).toBe(14);
+    expect(rows[0]!.credit_balance).toBe(24);
   });
 
   it("estorna crédito em falha técnica", async () => {

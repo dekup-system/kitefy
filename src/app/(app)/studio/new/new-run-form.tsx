@@ -52,16 +52,24 @@ const PRIMARY_FORMATS: { id: PrimaryFormat; label: string; icon: typeof FileText
   { id: "pagina", label: "Página", icon: LayoutTemplate },
 ];
 
-function mapDefaultAssetType(type?: AssetType): {
+function mapDefaultAssetType(type?: AssetType, formatLabel?: string): {
   primary: PrimaryFormat;
   carouselStyle: CarouselStyle;
   scriptStyle: ScriptStyle;
 } {
+  const lowerFmt = (formatLabel ?? "").toLowerCase();
+  if (lowerFmt.includes("stories") || lowerFmt.includes("zap")) {
+    return { primary: "stories_zap", carouselStyle: "typo", scriptStyle: "standard" };
+  }
   switch (type) {
     case "single_creative":
       return { primary: "post", carouselStyle: "typo", scriptStyle: "standard" };
     case "hybrid_carousel":
-      return { primary: "carrossel", carouselStyle: "5_slides_2_ai", scriptStyle: "standard" };
+      return {
+        primary: "carrossel",
+        carouselStyle: lowerFmt.includes("storytelling") ? "5_slides_2_ai" : "5_slides_2_ai",
+        scriptStyle: "standard",
+      };
     case "short_script_kit":
       return { primary: "roteiro", carouselStyle: "typo", scriptStyle: "standard" };
     case "geo_article":
@@ -128,23 +136,32 @@ export function NewRunForm({
   brands,
   defaultBrandId,
   defaultAssetType,
+  defaultFormatLabel,
   defaultObjective,
   defaultProduct,
+  pendingSlot,
   creditBalance,
   mockMode,
 }: {
   brands: BrandOption[];
   defaultBrandId?: string;
   defaultAssetType?: AssetType;
+  defaultFormatLabel?: string;
   defaultObjective?: string;
   defaultProduct?: string;
+  pendingSlot?: {
+    id: string;
+    title: string;
+    scheduledFor: string;
+    channel: string;
+  } | null;
   creditBalance: number;
   mockMode: boolean;
 }) {
   const router = useRouter();
   const initialBrandId = defaultBrandId ?? brands[0]?.id ?? "";
   const initialBrand = brands.find((b) => b.id === initialBrandId) ?? brands[0];
-  const mapped = mapDefaultAssetType(defaultAssetType);
+  const mapped = mapDefaultAssetType(defaultAssetType, defaultFormatLabel);
 
   const [primaryFormat, setPrimaryFormat] = useState<PrimaryFormat>(mapped.primary);
   const [carouselStyle, setCarouselStyle] = useState<CarouselStyle>(mapped.carouselStyle);
@@ -219,7 +236,7 @@ export function NewRunForm({
       selectedPersona !== "all"
         ? ` (foco no público: ${selectedPersona})`
         : "";
-    const finalObjective = `${objective.trim()}${personaContext}`.slice(0, 280);
+    const finalObjective = `${objective.trim()}${personaContext}`.slice(0, 420);
 
     startTransition(async () => {
       try {
@@ -234,6 +251,7 @@ export function NewRunForm({
             researchEnabled: isResearchActive,
             visualFormat,
             visualStyle,
+            ...(pendingSlot ? { plannerSlotId: pendingSlot.id } : {}),
             ...(resolvedPreset ? { carouselPreset: resolvedPreset } : {}),
           }),
         });
@@ -283,6 +301,20 @@ export function NewRunForm({
               </p>
             </div>
           </div>
+        </div>
+      ) : null}
+
+      {/* Banner contextual quando o usuário veio do botão laranja "+ Criar agora" na Agenda */}
+      {pendingSlot ? (
+        <div className="rounded-xl border border-brand-signal/40 bg-brand-signal/10 px-4 py-3 text-xs leading-relaxed text-foreground">
+          <p className="font-semibold text-brand-signal">
+            Pauta vinculada à Agenda Semanal ({pendingSlot.scheduledFor.split("T")[0]?.split("-").reverse().join("/")} às{" "}
+            {pendingSlot.scheduledFor.split("T")[1]?.slice(0, 5) ?? "10:00"} · {pendingSlot.channel})
+          </p>
+          <p className="mt-0.5 text-muted-foreground">
+            O tema deste dia já foi preenchido abaixo. Assim que o conteúdo for gerado, clique no botão laranja{" "}
+            <strong className="text-foreground">Salvar na agenda</strong> no topo para confirmá-lo neste dia e horário.
+          </p>
         </div>
       ) : null}
 
@@ -403,7 +435,7 @@ export function NewRunForm({
           value={objective}
           onChange={(event) => setObjective(event.target.value)}
           placeholder="Descreva sua ideia, tema ou objetivo..."
-          maxLength={280}
+          maxLength={420}
           className="h-11 text-base"
         />
         <div className="flex flex-wrap gap-1.5">

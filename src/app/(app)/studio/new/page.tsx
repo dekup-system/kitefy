@@ -20,7 +20,14 @@ const ASSET_TYPES: AssetType[] = [
 export default async function NewStudioRunPage({
   searchParams,
 }: {
-  searchParams: Promise<{ brand?: string; type?: string; objective?: string; product?: string }>;
+  searchParams: Promise<{
+    brand?: string;
+    type?: string;
+    objective?: string;
+    product?: string;
+    slotId?: string;
+    formatLabel?: string;
+  }>;
 }) {
   const session = await getSessionContext();
   if (!session) redirect("/login");
@@ -81,6 +88,52 @@ export default async function NewStudioRunPage({
   const defaultBrandId =
     params.brand && brands.some((brand) => brand.id === params.brand) ? params.brand : brands[0]?.id;
 
+  let pendingSlot: {
+    id: string;
+    title: string;
+    scheduledFor: string;
+    channel: string;
+  } | null = null;
+  let slotFallbackObjective: string | undefined;
+
+  if (params.slotId && /^[0-9a-f-]{36}$/i.test(params.slotId)) {
+    const { data: slotRow } = await supabase
+      .from("campaigns_and_assets")
+      .select("id, title, thread_id, content_payload")
+      .eq("id", params.slotId)
+      .eq("tenant_id", session.tenantId)
+      .maybeSingle<{
+        id: string;
+        title: string;
+        thread_id: string;
+        content_payload: Record<string, unknown> | null;
+      }>();
+
+    const rawSched = slotRow?.content_payload?._schedule as
+      | { scheduledFor?: string; channel?: string }
+      | undefined;
+    const rawPlanner = slotRow?.content_payload?._plannerSlot as
+      | { objective?: string; hook?: string }
+      | undefined;
+
+    if (slotRow && slotRow.thread_id.startsWith("planner-slot-") && rawSched?.scheduledFor) {
+      pendingSlot = {
+        id: slotRow.id,
+        title: slotRow.title,
+        scheduledFor: rawSched.scheduledFor,
+        channel: rawSched.channel ?? "Instagram Feed",
+      };
+      slotFallbackObjective = [
+        `Tema do dia: "${slotRow.title}"`,
+        rawPlanner?.objective ?? "",
+        rawPlanner?.hook ? `Gancho sugerido: "${rawPlanner.hook}"` : "",
+      ]
+        .filter(Boolean)
+        .join(" — ")
+        .slice(0, 380);
+    }
+  }
+
   return (
     <div className="mx-auto max-w-3xl space-y-8">
       <PageHeader
@@ -91,8 +144,10 @@ export default async function NewStudioRunPage({
         brands={brands}
         defaultBrandId={defaultBrandId}
         defaultAssetType={assetType}
-        defaultObjective={params.objective}
+        defaultFormatLabel={params.formatLabel}
+        defaultObjective={params.objective || slotFallbackObjective}
         defaultProduct={params.product}
+        pendingSlot={pendingSlot}
         creditBalance={tenant.data?.credit_balance ?? 0}
         mockMode={getServerEnv().LLM_PROVIDER_MODE === "mock"}
       />

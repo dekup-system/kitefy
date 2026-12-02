@@ -163,7 +163,7 @@ describe("Isolamento RLS entre tenants", () => {
       "select delta from public.credit_ledger",
     );
     expect(rows.length).toBeGreaterThan(0);
-    expect(rows.every((r) => r.delta === 10)).toBe(true);
+    expect(rows.every((r) => r.delta === 20)).toBe(true);
   });
 
   it("mp_subscriptions e mp_webhook_events bloqueiam escrita e leitura indevida", async () => {

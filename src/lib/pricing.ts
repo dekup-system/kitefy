@@ -114,11 +114,18 @@ export const CREDIT_COSTS = {
   brand_analysis: 2,
   competitor_analysis: 2,
   single_creative: 2,
-  hybrid_carousel: 4,
   lp_copy: 3,
+  hybrid_carousel: 4,
   geo_article: 5,
+  campaign_360: 5,
+  editorial_30d: 7,
 } as const satisfies Record<
-  AssetType | "serp_analysis" | "brand_analysis" | "competitor_analysis",
+  | AssetType
+  | "serp_analysis"
+  | "brand_analysis"
+  | "competitor_analysis"
+  | "campaign_360"
+  | "editorial_30d",
   number
 >;
 

@@ -1,15 +1,35 @@
 "use client";
 
 import { useState, useTransition } from "react";
+import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { CheckCircle2, Copy, Download, Loader2, RotateCcw, Sparkles } from "lucide-react";
+import {
+  CalendarCheck2,
+  CheckCircle2,
+  Copy,
+  Download,
+  Loader2,
+  RotateCcw,
+  Sparkles,
+} from "lucide-react";
 import { Button } from "@/components/ui/button";
+import {
+  confirmPlannerSlotScheduleAction,
+  type PendingScheduleSlotMeta,
+} from "@/lib/schedule/actions";
 import {
   duplicateAssetAction,
   markAssetPostedAction,
   resetEditedSlidesAction,
 } from "@/lib/studio/actions";
 import type { AssetType } from "@/types/domain";
+
+function formatScheduledBr(scheduledFor?: string): string {
+  if (!scheduledFor || !scheduledFor.includes("T")) return "";
+  const [datePart = "", timePart = ""] = scheduledFor.split("T");
+  const dateBr = datePart.split("-").reverse().join("/");
+  return `${dateBr} às ${timePart.slice(0, 5)}`;
+}
 
 export function AssetActionBar({
   assetId,
@@ -20,8 +40,8 @@ export function AssetActionBar({
   productInput,
   isVisual,
   isExported,
-  hasJsonLd,
   creditsCost,
+  pendingScheduleSlot,
 }: {
   assetId: string;
   threadId: string;
@@ -31,15 +51,35 @@ export function AssetActionBar({
   productInput: string;
   isVisual: boolean;
   isExported: boolean;
-  hasJsonLd: boolean;
   creditsCost: number;
+  pendingScheduleSlot?: PendingScheduleSlotMeta | null;
 }) {
   const router = useRouter();
   const [duplicating, startDuplicate] = useTransition();
   const [publishing, startPublish] = useTransition();
   const [restoring, startRestore] = useTransition();
+  const [confirmingSchedule, startConfirmSchedule] = useTransition();
+  const [scheduleConfirmed, setScheduleConfirmed] = useState(
+    Boolean(pendingScheduleSlot?.confirmedAt),
+  );
   const [generatingVariation, setGeneratingVariation] = useState(false);
   const [actionError, setActionError] = useState<string | null>(null);
+
+  function handleConfirmSchedule() {
+    setActionError(null);
+    startConfirmSchedule(async () => {
+      const fd = new FormData();
+      fd.set("assetId", assetId);
+      fd.set("threadId", threadId);
+      const res = await confirmPlannerSlotScheduleAction(fd);
+      if (!res.ok) {
+        setActionError(res.error ?? "Não foi possível salvar na agenda.");
+        return;
+      }
+      setScheduleConfirmed(true);
+      router.refresh();
+    });
+  }
 
   function handleDuplicate() {
     setActionError(null);
@@ -96,7 +136,7 @@ export function AssetActionBar({
         body: JSON.stringify({
           brandId,
           assetType,
-          objective: objective.slice(0, 280),
+          objective: objective.slice(0, 420),
           productInput: productInput.slice(0, 280) || "Oferta principal",
           researchEnabled: assetType === "geo_article",
           visualFormat: "4:5",
@@ -116,35 +156,64 @@ export function AssetActionBar({
     }
   }
 
+  const slotTimeLabel = formatScheduledBr(pendingScheduleSlot?.scheduledFor);
+
   return (
     <div className="flex flex-col items-end gap-1.5">
       <div className="flex flex-wrap items-center gap-2">
+        {pendingScheduleSlot ? (
+          scheduleConfirmed ? (
+            <Button
+              asChild
+              size="sm"
+              variant="outline"
+              className="border-emerald-300 bg-emerald-50 text-emerald-900 hover:bg-emerald-100 dark:border-emerald-800 dark:bg-emerald-950/50 dark:text-emerald-200"
+            >
+              <Link href={brandId ? `/schedule?brand=${encodeURIComponent(brandId)}` : "/schedule"}>
+                <CheckCircle2 className="size-3.5 text-emerald-600" aria-hidden="true" />
+                Salvo na agenda ({slotTimeLabel})
+              </Link>
+            </Button>
+          ) : (
+            <Button
+              type="button"
+              size="sm"
+              disabled={confirmingSchedule}
+              onClick={handleConfirmSchedule}
+              title={
+                slotTimeLabel
+                  ? `Confirmar este conteúdo na Agenda em ${slotTimeLabel}`
+                  : "Confirmar este conteúdo na data e horário da Agenda"
+              }
+              className="bg-brand-signal font-semibold text-white shadow-xs hover:bg-brand-signal/90"
+            >
+              {confirmingSchedule ? (
+                <Loader2 className="size-3.5 animate-spin" aria-hidden="true" />
+              ) : (
+                <CalendarCheck2 className="size-3.5" aria-hidden="true" />
+              )}
+              Salvar na agenda
+            </Button>
+          )
+        ) : null}
+
         {isVisual ? (
-          <Button asChild size="sm">
+          <Button asChild size="sm" variant={pendingScheduleSlot && !scheduleConfirmed ? "outline" : "default"}>
             <a href="#editor-visual">
               <Download className="size-3.5" aria-hidden="true" />
               Editar e baixar PNG
             </a>
           </Button>
         ) : (
-          <Button asChild size="sm">
+          <Button asChild size="sm" variant={pendingScheduleSlot && !scheduleConfirmed ? "outline" : "default"}>
             <a
               href={`/api/assets/${assetId}/export?format=${assetType === "geo_article" ? "html" : "md"}`}
             >
               <Download className="size-3.5" aria-hidden="true" />
-              {assetType === "geo_article" ? "Baixar Artigo (.HTML)" : "Baixar arquivo (.MD)"}
+              {assetType === "geo_article" ? "Baixar Artigo (.HTML)" : "Baixar texto"}
             </a>
           </Button>
         )}
-
-        {hasJsonLd ? (
-          <Button asChild variant="outline" size="sm">
-            <a href={`/api/assets/${assetId}/export?format=jsonld`}>
-              <Download className="size-3.5" aria-hidden="true" />
-              Schema (.JSON-LD)
-            </a>
-          </Button>
-        ) : null}
 
         <Button
           type="button"

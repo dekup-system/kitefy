@@ -76,7 +76,7 @@ function toYmd(d: Date): string {
 export default async function SchedulePage({
   searchParams,
 }: {
-  searchParams: Promise<{ week?: string }>;
+  searchParams: Promise<{ week?: string; brand?: string }>;
 }) {
   const session = await getSessionContext();
   if (!session) redirect("/login");
@@ -86,21 +86,30 @@ export default async function SchedulePage({
   const weekOffset = Number.parseInt(params.week ?? "0", 10) || 0;
 
   const supabase = await createSupabaseServerClient();
-  const [assetsQuery, brandsQuery] = await Promise.all([
-    supabase
-      .from("campaigns_and_assets")
-      .select("id, thread_id, brand_id, title, asset_type, content_payload")
-      .eq("tenant_id", session.tenantId)
-      .order("created_at", { ascending: false })
-      .limit(120),
-    supabase
-      .from("brand_profiles")
-      .select("id, brand_name")
-      .eq("tenant_id", session.tenantId),
-  ]);
+  const brandsQuery = await supabase
+    .from("brand_profiles")
+    .select("id, brand_name")
+    .eq("tenant_id", session.tenantId)
+    .order("created_at", { ascending: true });
+
+  const brands = (brandsQuery.data ?? []) as { id: string; brand_name: string }[];
+  const selectedBrand = brands.find((b) => b.id === params.brand) ?? brands[0];
+
+  let assetsBuilder = supabase
+    .from("campaigns_and_assets")
+    .select("id, thread_id, brand_id, title, asset_type, content_payload")
+    .eq("tenant_id", session.tenantId)
+    .order("created_at", { ascending: false })
+    .limit(120);
+
+  if (selectedBrand) {
+    assetsBuilder = assetsBuilder.eq("brand_id", selectedBrand.id);
+  }
+
+  const assetsQuery = await assetsBuilder;
 
   const brandNames = new Map<string, string>(
-    ((brandsQuery.data ?? []) as { id: string; brand_name: string }[]).map((b) => [b.id, b.brand_name]),
+    brands.map((b) => [b.id, b.brand_name]),
   );
 
   const scheduled: ScheduledItem[] = [];
@@ -152,21 +161,51 @@ export default async function SchedulePage({
   });
 
   const weekLabel = `${days[0]!.dayNumber} ${days[0]!.monthShort} – ${days[6]!.dayNumber} ${days[6]!.monthShort}`;
+  const brandQuerySuffix = selectedBrand ? `&brand=${encodeURIComponent(selectedBrand.id)}` : "";
 
   return (
     <div className="space-y-6">
       <PageHeader
-        title="Grade Semanal de Agendamentos"
+        title={selectedBrand ? `Agenda Semanal · ${selectedBrand.brand_name}` : "Grade Semanal de Agendamentos"}
         description="Organize suas publicações nos 7 dias da semana por horário e receba lembrete automático por e-mail 30 minutos antes."
         actions={
           <Button asChild size="sm">
-            <Link href="/studio/new">
+            <Link
+              href={
+                selectedBrand
+                  ? `/studio/new?brand=${encodeURIComponent(selectedBrand.id)}`
+                  : "/studio/new"
+              }
+            >
               <Plus className="size-4" aria-hidden="true" />
               Criar novo anúncio
             </Link>
           </Button>
         }
       />
+
+      {brands.length > 0 ? (
+        <nav aria-label="Selecionar marca da agenda" className="flex flex-wrap items-center gap-2">
+          <span className="text-xs font-medium text-muted-foreground">Marca:</span>
+          {brands.map((brand) => {
+            const active = brand.id === selectedBrand?.id;
+            return (
+              <Link
+                key={brand.id}
+                href={`/schedule?brand=${encodeURIComponent(brand.id)}${weekOffset !== 0 ? `&week=${weekOffset}` : ""}`}
+                aria-current={active ? "page" : undefined}
+                className={`inline-flex h-8 items-center rounded-full border px-3 text-xs font-medium transition-colors ${
+                  active
+                    ? "border-brand-navy bg-brand-navy text-white"
+                    : "border-border bg-card text-muted-foreground hover:text-foreground"
+                }`}
+              >
+                {brand.brand_name}
+              </Link>
+            );
+          })}
+        </nav>
+      ) : null}
 
       {/* Aviso de lembretes automáticos por e-mail */}
       <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-orange-200 bg-orange-50/70 px-4 py-3 text-xs text-muted-foreground dark:border-orange-800/70 dark:bg-orange-950/35 dark:text-orange-100/90">
@@ -194,18 +233,20 @@ export default async function SchedulePage({
         </div>
         <div className="flex items-center gap-1.5">
           <Button asChild variant="outline" size="sm">
-            <Link href={`/schedule?week=${weekOffset - 1}`}>
+            <Link href={`/schedule?week=${weekOffset - 1}${brandQuerySuffix}`}>
               <ChevronLeft className="size-4" aria-hidden="true" />
               Anterior
             </Link>
           </Button>
           {weekOffset !== 0 ? (
             <Button asChild variant="ghost" size="sm">
-              <Link href="/schedule">Hoje</Link>
+              <Link href={selectedBrand ? `/schedule?brand=${encodeURIComponent(selectedBrand.id)}` : "/schedule"}>
+                Hoje
+              </Link>
             </Button>
           ) : null}
           <Button asChild variant="outline" size="sm">
-            <Link href={`/schedule?week=${weekOffset + 1}`}>
+            <Link href={`/schedule?week=${weekOffset + 1}${brandQuerySuffix}`}>
               Próxima
               <ChevronRight className="size-4" aria-hidden="true" />
             </Link>
@@ -265,7 +306,29 @@ export default async function SchedulePage({
                     <div className="flex flex-wrap items-center gap-1 pt-1">
                       {item.plannerSlot ? (
                         <Link
-                          href={`/studio/new?brand=${encodeURIComponent(item.plannerSlot.brandId ?? item.brand_id)}&type=${encodeURIComponent(item.plannerSlot.assetType ?? item.asset_type)}&objective=${encodeURIComponent(item.plannerSlot.objective ?? item.title)}`}
+                          href={(() => {
+                            const baseTitle = item.title.trim();
+                            const rawObj = (item.plannerSlot.objective ?? "").trim();
+                            const rawHook = (item.plannerSlot.hook ?? "").trim();
+                            const combinedObjective = [
+                              baseTitle ? `Tema do dia: "${baseTitle}"` : "",
+                              rawObj && rawObj.toLowerCase() !== baseTitle.toLowerCase() ? rawObj : "",
+                              rawHook ? `Gancho sugerido: "${rawHook}"` : "",
+                            ]
+                              .filter(Boolean)
+                              .join(" — ")
+                              .slice(0, 380);
+                            const qs = new URLSearchParams({
+                              brand: item.plannerSlot.brandId ?? item.brand_id,
+                              type: item.plannerSlot.assetType ?? item.asset_type,
+                              slotId: item.id,
+                              objective: combinedObjective || baseTitle,
+                            });
+                            if (item.plannerSlot.formatLabel) {
+                              qs.set("formatLabel", item.plannerSlot.formatLabel);
+                            }
+                            return `/studio/new?${qs.toString()}`;
+                          })()}
                           className="inline-flex items-center gap-1 rounded border border-brand-signal/40 bg-brand-signal/10 px-1.5 py-0.5 text-[10px] font-semibold text-brand-signal hover:bg-brand-signal/20"
                         >
                           <Plus className="size-2.5" aria-hidden="true" />

@@ -5,6 +5,7 @@ import { generateText } from "ai";
 import { getSessionContext, createSupabaseServerClient } from "@/lib/supabase/server";
 import { createSupabaseAdminClient } from "@/lib/supabase/admin";
 import { getServerEnv, isMockMode } from "@/lib/env";
+import { CREDIT_COSTS } from "@/lib/pricing";
 import { getLanguageModel } from "@/lib/ai/models";
 import { buildToneVectorDirective } from "@/lib/ai/marketing-knowledge";
 import { saveEditorialPlanHistory } from "@/lib/planner/history";
@@ -60,7 +61,7 @@ export async function POST(request: NextRequest): Promise<NextResponse> {
 
   if (!brand) return NextResponse.json({ error: "Marca não encontrada." }, { status: 404 });
 
-  const cost = session.isPlatformAdmin ? 0 : 2;
+  const cost = session.isPlatformAdmin ? 0 : CREDIT_COSTS.editorial_30d;
   const chargeRef = `monthly_planner:${randomUUID()}`;
   const admin = createSupabaseAdminClient();
 
@@ -73,7 +74,7 @@ export async function POST(request: NextRequest): Promise<NextResponse> {
     });
     if (debitErr) {
       return NextResponse.json(
-        { error: "Créditos insuficientes para gerar o Plano de 30 Dias (custo: 2 créditos)." },
+        { error: `Créditos insuficientes para gerar o Plano Editorial 30 Dias (custo: ${CREDIT_COSTS.editorial_30d} créditos).` },
         { status: 402 },
       );
     }

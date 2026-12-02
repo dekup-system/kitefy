@@ -158,14 +158,18 @@ START → brandContext → [researchSeoGeo] → banditSelector → contentGenera
 
 Fonte única: `src/lib/pricing.ts`.
 
-| Formato | Créditos |
+| Formato / Serviço | Créditos |
 | --- | --- |
-| Roteiro (`short_script_kit`), carrossel editorial (`typo_carousel`), pesquisa Google | 1 |
+| Roteiro (`short_script_kit`), carrossel editorial (`typo_carousel`), pesquisa Google, Capas A/B | 1 |
 | Roteiro Vídeos IA 3×10s / Stories + WhatsApp | 2 |
-| Post único (`single_creative`), análise de marca, análise de concorrente | 2 |
+| Post único (`single_creative`), análise de marca, análise de concorrente, Radar IAs | 2 |
 | Página de vendas (`lp_copy`) | 3 |
 | Carrossel ilustrado 5 slides · 2 IA / 7 slides · 3 IA / storytelling 6 IA | 4 / 6 / 10 |
 | Artigo Google & IAs (`geo_article`, pesquisa inclusa) | 5 |
+| Campanha 360° da Semana (`campaign_360`) | 5 |
+| Plano Editorial 30 Dias (`editorial_30d`) | 7 |
+
+Novos usuários recebem **20 créditos de teste** no cadastro (`handle_new_user`).
 
 | Plano | Preço | Créditos/mês | Marcas |
 | --- | --- | --- | --- |

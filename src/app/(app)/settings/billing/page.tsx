@@ -9,7 +9,7 @@ import { PageHeader } from "@/components/ui/page-header";
 import { StatCard } from "@/components/ui/stat-card";
 import { getSessionContext, createSupabaseServerClient } from "@/lib/supabase/server";
 import { getServerEnv } from "@/lib/env";
-import { PLANS, PLAN_ORDER, formatBRL } from "@/lib/pricing";
+import { CREDIT_COSTS, PLANS, PLAN_ORDER, formatBRL } from "@/lib/pricing";
 import { packageDisplayName } from "@/lib/ui/workspace-insights";
 import { nextDaytimeBillingWindow } from "@/lib/billing/subscription-sync";
 import { subscribeToPlanAction } from "@/lib/billing/actions";
@@ -19,6 +19,20 @@ import { formatDateTimeBR } from "@/lib/utils";
 import type { MpSubscriptionRow } from "@/types/domain";
 
 export const metadata: Metadata = { title: "Plano e cobrança" };
+
+const BILLING_ASSET_LABEL: Record<string, string> = {
+  short_script_kit: "Roteiro Reels/TikTok com 3 aberturas para testar",
+  typo_carousel: "Carrossel editorial (7–10 slides)",
+  serp_analysis: "Pesquisa de dúvidas reais do Google (opcional) ou Capas A/B",
+  brand_analysis: "Análise completa de marca + estudo de público (IBGE e personas)",
+  competitor_analysis: "Análise de concorrente direto ou Radar de Presença nas IAs",
+  single_creative: "Post único com imagem",
+  lp_copy: "Textos de página de vendas",
+  hybrid_carousel: "Carrossel ilustrado com IA (5 slides; 7 slides = 6 cr; storytelling = 10 cr)",
+  geo_article: "Artigo para Google e IAs (1.500–2.500 palavras)",
+  campaign_360: "Campanha 360° da Semana (Carrossel + Roteiro + Post + WhatsApp + E-mail)",
+  editorial_30d: "Plano Editorial 30 Dias (12 pautas estratégicas + envio para Agenda)",
+};
 
 export default async function BillingPage({
   searchParams,
@@ -184,6 +198,43 @@ export default async function BillingPage({
       </div>
 
       <TopUpPacksCard mpConfigured={Boolean(env.MP_ACCESS_TOKEN)} />
+
+      <Card>
+        <CardHeader className="pb-3">
+          <CardTitle className="text-sm">Tabela de consumo de créditos por serviço</CardTitle>
+          <CardDescription>
+            Editar textos no editor visual, trocar entre as 5 direções de arte e enviar pautas para a Agenda Semanal são gratuitos (0 créditos).
+          </CardDescription>
+        </CardHeader>
+        <CardContent>
+          <div className="overflow-x-auto rounded-lg border border-border">
+            <table className="w-full text-sm">
+              <thead className="bg-muted/40 text-left">
+                <tr>
+                  <th scope="col" className="px-3.5 py-2.5 text-xs font-semibold text-foreground">
+                    Formato / Serviço
+                  </th>
+                  <th scope="col" className="px-3.5 py-2.5 text-right text-xs font-semibold text-foreground">
+                    Créditos
+                  </th>
+                </tr>
+              </thead>
+              <tbody>
+                {Object.entries(CREDIT_COSTS).map(([key, cost]) => (
+                  <tr key={key} className="border-t border-border">
+                    <td className="px-3.5 py-2 text-xs text-muted-foreground">
+                      {BILLING_ASSET_LABEL[key] ?? key}
+                    </td>
+                    <td className="px-3.5 py-2 text-right font-mono text-xs font-medium text-foreground">
+                      {cost}
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        </CardContent>
+      </Card>
 
       <Card>
         <CardHeader>

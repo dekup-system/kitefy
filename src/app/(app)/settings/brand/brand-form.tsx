@@ -21,7 +21,13 @@ const COLOR_PRESETS: { label: string; primary: string; background: string; accen
   { label: "Elegante Escuro", primary: "#f5f5f6", background: "#131316", accent: "#3f5efb" },
 ];
 
-export function BrandForm({ brand }: { brand: BrandProfileRow }) {
+export function BrandForm({
+  brand,
+  section = "brand",
+}: {
+  brand: BrandProfileRow;
+  section?: "brand" | "audience";
+}) {
   const [state, action, pending] = useActionState(updateBrandAction, initialState);
   const [primaryColor, setPrimaryColor] = useState(brand.visual_tokens?.primary ?? "#1f1f23");
   const [backgroundColor, setBackgroundColor] = useState(brand.visual_tokens?.background ?? "#fdfdfd");
@@ -37,6 +43,117 @@ export function BrandForm({ brand }: { brand: BrandProfileRow }) {
 
   const defaultVocText = (brand.tone_of_voice?.voc_quotes ?? []).join("\n");
   const competitorGapsMemory = brand.tone_of_voice?.competitor_gaps_memory ?? [];
+
+  if (section === "audience") {
+    return (
+      <form action={action} className="space-y-5">
+        <input type="hidden" name="brandId" value={brand.id} />
+
+        <Field
+          htmlFor="icpDescription"
+          label="Quem é o seu cliente ideal?"
+          hint="Descreva em poucas palavras quem compra de você e o que essa pessoa procura."
+        >
+          <Textarea
+            id="icpDescription"
+            name="icpDescription"
+            defaultValue={brand.icp_description ?? ""}
+            rows={3}
+            maxLength={1200}
+            placeholder="Ex.: Mulheres de 30 a 55 anos que buscam procedimentos naturais sem afastar da rotina"
+          />
+        </Field>
+
+        <Field
+          htmlFor="abepClass"
+          label="Perfil econômico predominante do público"
+          hint="Calibra argumentos de valor, exemplos e vocabulário brasileiro."
+        >
+          <select
+            id="abepClass"
+            name="abepClass"
+            defaultValue={brand.tone_of_voice?.abep_class ?? "misto"}
+            className="flex h-9 w-full rounded-md border border-input bg-background px-3 py-1 text-sm shadow-xs"
+          >
+            <option value="misto">Público Amplo / Misto</option>
+            <option value="A">Classe A (Alta Renda / Curadoria &amp; Tempo)</option>
+            <option value="B1">Classe B1 (Média-Alta / Previsibilidade &amp; Retorno)</option>
+            <option value="B2">Classe B2 (Média Consolidada / Custo-Benefício)</option>
+            <option value="C1">Classe C1 (Média Emergente / Praticidade Direta)</option>
+            <option value="C2">Classe C2 (Popular Consolidada / Economia Real)</option>
+            <option value="DE">Classes D-E (Essencial &amp; Acessível)</option>
+          </select>
+        </Field>
+
+        <div className="grid gap-4 sm:grid-cols-2">
+          <Field htmlFor="jtbdFunctional" label="O que o cliente quer resolver na prática">
+            <Input
+              id="jtbdFunctional"
+              name="jtbdFunctional"
+              defaultValue={brand.tone_of_voice?.jtbd_functional ?? ""}
+              maxLength={300}
+              placeholder="Ex.: Atrair clientes qualificados sem depender só de indicação"
+            />
+          </Field>
+          <Field htmlFor="jtbdEmotional" label="Como o cliente quer se sentir">
+            <Input
+              id="jtbdEmotional"
+              name="jtbdEmotional"
+              defaultValue={brand.tone_of_voice?.jtbd_emotional ?? ""}
+              maxLength={300}
+              placeholder="Ex.: Ter previsibilidade de agenda sem medo de desperdiçar verba"
+            />
+          </Field>
+        </div>
+
+        <Field
+          htmlFor="vocQuotesText"
+          label="Voz Real do Cliente — Dúvidas de WhatsApp e Frases Literais (1 por linha)"
+          hint="Expressões reais que seus clientes usam ao procurar você. Deixam os ganchos muito mais humanos."
+        >
+          <Textarea
+            id="vocQuotesText"
+            name="vocQuotesText"
+            defaultValue={defaultVocText}
+            rows={3}
+            maxLength={1600}
+            placeholder={"Já tentei de tudo e nada segura o resultado\nTenho receio de ficar artificial\nQuanto tempo leva para eu ver diferença?"}
+          />
+        </Field>
+
+        <Field
+          htmlFor="objectionsText"
+          label="Principais objeções antes da compra (1 por linha)"
+          hint="O estúdio antecipa e derruba essas objeções em carrosséis, roteiros e páginas."
+        >
+          <Textarea
+            id="objectionsText"
+            name="objectionsText"
+            defaultValue={(brand.tone_of_voice?.objections ?? []).join("\n")}
+            rows={3}
+            maxLength={1200}
+            placeholder={"Acho caro contratar agora\nJá tentei antes e não deu retorno"}
+          />
+        </Field>
+
+        {state.error ? (
+          <Alert variant="destructive">
+            <AlertDescription>{state.error}</AlertDescription>
+          </Alert>
+        ) : null}
+        {state.notice ? (
+          <Alert variant="success">
+            <AlertDescription>Dados do público-alvo atualizados com sucesso.</AlertDescription>
+          </Alert>
+        ) : null}
+
+        <Button type="submit" disabled={pending}>
+          {pending ? <Loader2 className="size-4 animate-spin" aria-hidden="true" /> : null}
+          Salvar público-alvo
+        </Button>
+      </form>
+    );
+  }
 
   return (
     <form action={action} className="space-y-6">
@@ -60,19 +177,6 @@ export function BrandForm({ brand }: { brand: BrandProfileRow }) {
           />
         </Field>
         <Field
-          htmlFor="icpDescription"
-          label="Quem é o seu cliente ideal?"
-          hint="Descreva em poucas palavras quem compra de você e o que essa pessoa procura."
-        >
-          <Textarea
-            id="icpDescription"
-            name="icpDescription"
-            defaultValue={brand.icp_description ?? ""}
-            rows={3}
-            maxLength={1200}
-          />
-        </Field>
-        <Field
           htmlFor="tone"
           label="Como sua marca conversa?"
           hint="Separe por vírgula. Ex.: acolhedor, direto, sem promessas milagrosas."
@@ -90,7 +194,7 @@ export function BrandForm({ brand }: { brand: BrandProfileRow }) {
         <div>
           <p className="text-sm font-medium">Cores dos seus carrosséis e imagens</p>
           <p className="text-xs text-muted-foreground">
-            Ao enviar sua logomarca, o Kitefy extrai automaticamente as cores predominantes com 3 variações prontas. Você também pode escolher um preset ou personalizar.
+            Ao enviar sua logomarca, a Kitefy extrai automaticamente as cores predominantes com 3 variações prontas. Você também pode escolher um preset ou personalizar.
           </p>
         </div>
 
@@ -213,26 +317,11 @@ export function BrandForm({ brand }: { brand: BrandProfileRow }) {
         </div>
       </div>
 
-      <Field
-        htmlFor="factsText"
-        label="Fatos e diferenciais reais do seu negócio (1 por linha)"
-        hint="O estúdio usa apenas estes fatos nos posts para nunca inventar números. Exemplo: Atendimento em Curitiba desde 2018"
-      >
-        <Textarea
-          id="factsText"
-          name="factsText"
-          defaultValue={defaultFactsText}
-          rows={4}
-          maxLength={3000}
-          placeholder={"Mais de 800 clientes atendidos desde 2019\nOrçamento sem compromisso em até 24 horas\nEstacionamento próprio no local"}
-        />
-      </Field>
-
       <div className="space-y-4 rounded-lg border border-border bg-muted/20 p-4">
         <div>
-          <p className="text-sm font-medium">Estratégia da marca, público e tom de voz</p>
+          <p className="text-sm font-medium">Posicionamento, Ofertas e Personalidade da Marca</p>
           <p className="text-xs text-muted-foreground">
-            Dados cruzados automaticamente pelo Agente Orquestrador antes de cada geração para eliminar textos genéricos.
+            Dados cruzados automaticamente antes de cada criação para eliminar textos genéricos.
           </p>
         </div>
 
@@ -240,7 +329,7 @@ export function BrandForm({ brand }: { brand: BrandProfileRow }) {
           <Field
             htmlFor="uvp"
             label="Mecanismo Único / Proposta de Valor"
-            hint="Como sua marca resolve diferente dos concorrentes?"
+            hint="Como sua marca entrega resultado de forma diferente?"
           >
             <Input
               id="uvp"
@@ -254,7 +343,7 @@ export function BrandForm({ brand }: { brand: BrandProfileRow }) {
           <Field
             htmlFor="contrarianThesis"
             label="Tese Contrária / Mito que você combate"
-            hint="Contra qual prática comum do seu mercado você se posiciona?"
+            hint="Qual crença comum do seu mercado você desmistifica?"
           >
             <Input
               id="contrarianThesis"
@@ -262,48 +351,6 @@ export function BrandForm({ brand }: { brand: BrandProfileRow }) {
               defaultValue={brand.tone_of_voice?.contrarian_thesis ?? ""}
               maxLength={400}
               placeholder="Ex.: Postar todo dia sem estratégia só queima alcance"
-            />
-          </Field>
-        </div>
-
-        <Field
-          htmlFor="abepClass"
-          label="Perfil Econômico do Público (Critério Brasil ABEP)"
-          hint="Calibra argumentos de valor e vocabulário brasileiro."
-        >
-          <select
-            id="abepClass"
-            name="abepClass"
-            defaultValue={brand.tone_of_voice?.abep_class ?? "misto"}
-            className="flex h-9 w-full rounded-md border border-input bg-background px-3 py-1 text-sm shadow-xs"
-          >
-            <option value="misto">Público Amplo / Misto</option>
-            <option value="A">Classe A (Alta Renda / Curadoria &amp; Tempo)</option>
-            <option value="B1">Classe B1 (Média-Alta / Previsibilidade &amp; ROI)</option>
-            <option value="B2">Classe B2 (Média Consolidada / Custo-Benefício)</option>
-            <option value="C1">Classe C1 (Média Emergente / Praticidade Direta)</option>
-            <option value="C2">Classe C2 (Popular Consolidada / Economia Real)</option>
-            <option value="DE">Classes D-E (Essencial &amp; Acessível)</option>
-          </select>
-        </Field>
-
-        <div className="grid gap-4 sm:grid-cols-2">
-          <Field htmlFor="jtbdFunctional" label="Job Funcional (o que o cliente quer resolver)">
-            <Input
-              id="jtbdFunctional"
-              name="jtbdFunctional"
-              defaultValue={brand.tone_of_voice?.jtbd_functional ?? ""}
-              maxLength={300}
-              placeholder="Ex.: Atrair clientes qualificados sem depender de indicação"
-            />
-          </Field>
-          <Field htmlFor="jtbdEmotional" label="Job Emocional (como quer se sentir)">
-            <Input
-              id="jtbdEmotional"
-              name="jtbdEmotional"
-              defaultValue={brand.tone_of_voice?.jtbd_emotional ?? ""}
-              maxLength={300}
-              placeholder="Ex.: Ter previsibilidade de agenda sem medo de desperdiçar verba"
             />
           </Field>
         </div>
@@ -338,32 +385,17 @@ export function BrandForm({ brand }: { brand: BrandProfileRow }) {
         </Field>
 
         <Field
-          htmlFor="vocQuotesText"
-          label="Voz Real do Cliente — Dúvidas de WhatsApp e Frases Literais (1 por linha)"
-          hint="Expressões reais que seus clientes usam ao procurar você. Deixam os ganchos muito mais humanos."
+          htmlFor="factsText"
+          label="Fatos e diferenciais reais do seu negócio (1 por linha)"
+          hint="O estúdio usa apenas estes fatos nos posts para nunca inventar números."
         >
           <Textarea
-            id="vocQuotesText"
-            name="vocQuotesText"
-            defaultValue={defaultVocText}
+            id="factsText"
+            name="factsText"
+            defaultValue={defaultFactsText}
             rows={3}
-            maxLength={1600}
-            placeholder={"Já tentei de tudo e nada segura o resultado\nTenho receio de ficar artificial\nQuanto tempo leva para eu ver diferença?"}
-          />
-        </Field>
-
-        <Field
-          htmlFor="objectionsText"
-          label="Principais objeções dos clientes (1 por linha)"
-          hint="O estúdio antecipa e derruba essas objeções em carrosséis, roteiros e LPs."
-        >
-          <Textarea
-            id="objectionsText"
-            name="objectionsText"
-            defaultValue={(brand.tone_of_voice?.objections ?? []).join("\n")}
-            rows={2}
-            maxLength={1200}
-            placeholder={"Acho caro contratar agora\nJá tentei agência antes e não deu retorno"}
+            maxLength={3000}
+            placeholder={"Mais de 800 clientes atendidos desde 2019\nOrçamento sem compromisso em até 24 horas"}
           />
         </Field>
 
@@ -444,7 +476,7 @@ export function BrandForm({ brand }: { brand: BrandProfileRow }) {
 
       <Button type="submit" disabled={pending}>
         {pending ? <Loader2 className="size-4 animate-spin" aria-hidden="true" /> : null}
-        Salvar alterações da marca
+        Salvar dados da marca
       </Button>
     </form>
   );

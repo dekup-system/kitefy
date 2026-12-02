@@ -30,12 +30,15 @@ interface AssetOption {
 export function TelemetryForms({
   brands,
   assets,
+  defaultBrandId,
 }: {
   brands: BrandOption[];
   assets: AssetOption[];
+  defaultBrandId?: string;
 }) {
   const [manualState, manualAction, manualPending] = useActionState(addTelemetryAction, initialState);
   const [csvState, csvAction, csvPending] = useActionState(importTelemetryCsvAction, initialState);
+  const initialBrand = defaultBrandId ?? brands[0]?.id ?? "";
 
   return (
     <div className="grid gap-4 lg:grid-cols-2">
@@ -53,6 +56,7 @@ export function TelemetryForms({
                 <select
                   id="manual-brand"
                   name="brandId"
+                  defaultValue={initialBrand}
                   required
                   className="h-9 w-full rounded-md border border-input bg-background px-2 text-sm"
                 >
@@ -132,6 +136,7 @@ export function TelemetryForms({
               <select
                 id="csv-brand"
                 name="brandId"
+                defaultValue={initialBrand}
                 required
                 className="h-9 w-full rounded-md border border-input bg-background px-2 text-sm"
               >

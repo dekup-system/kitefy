@@ -288,11 +288,11 @@ export function PlannerClient({
         <TabsList className="flex h-auto flex-wrap gap-1.5">
           <TabsTrigger value="monthly" className="gap-1.5">
             <CalendarRange className="size-3.5" aria-hidden="true" />
-            Plano Editorial 30 Dias (2 cr)
+            Plano Editorial 30 Dias (7 cr)
           </TabsTrigger>
           <TabsTrigger value="campaign360" className="gap-1.5">
             <Layers className="size-3.5" aria-hidden="true" />
-            Campanha 360° da Semana (2 cr)
+            Campanha 360° da Semana (5 cr)
           </TabsTrigger>
         </TabsList>
 
@@ -326,7 +326,7 @@ export function PlannerClient({
                   ) : (
                     <Sparkles className="size-4" aria-hidden="true" />
                   )}
-                  {monthlyLoading ? "Montando 30 dias..." : "Gerar plano de 30 dias (2 cr)"}
+                  {monthlyLoading ? "Montando 30 dias..." : "Gerar plano de 30 dias (7 cr)"}
                 </Button>
               </div>
               {monthlyError ? (
@@ -476,7 +476,7 @@ export function PlannerClient({
                           </div>
                           <Button asChild size="sm" variant="outline" className="w-full">
                             <Link
-                              href={`/studio/new?brand=${encodeURIComponent(brandId)}&type=${encodeURIComponent(item.assetType)}&objective=${encodeURIComponent(item.objective)}`}
+                              href={`/studio/new?brand=${encodeURIComponent(brandId)}&type=${encodeURIComponent(item.assetType)}&formatLabel=${encodeURIComponent(item.formatLabel)}&objective=${encodeURIComponent([`Tema do dia: "${item.title}"`, item.objective, item.hook ? `Gancho sugerido: "${item.hook}"` : ""].filter(Boolean).join(" — ").slice(0, 380))}`}
                             >
                               Criar agora
                               <ArrowRight className="size-3.5" aria-hidden="true" />
@@ -522,7 +522,7 @@ export function PlannerClient({
                   ) : (
                     <Sparkles className="size-4" aria-hidden="true" />
                   )}
-                  {campaignLoading ? "Montando campanha..." : "Gerar Campanha 360° (2 cr)"}
+                  {campaignLoading ? "Montando campanha..." : "Gerar Campanha 360° (5 cr)"}
                 </Button>
               </div>
               {campaignError ? (
@@ -659,7 +659,7 @@ export function PlannerClient({
                     </div>
                     <Button asChild size="sm" className="w-full">
                       <Link
-                        href={`/studio/new?brand=${encodeURIComponent(brandId)}&type=${encodeURIComponent(piece.assetType)}&objective=${encodeURIComponent(piece.objective)}`}
+                        href={`/studio/new?brand=${encodeURIComponent(brandId)}&type=${encodeURIComponent(piece.assetType)}&formatLabel=${encodeURIComponent(piece.channel)}&objective=${encodeURIComponent([`Tema da peça: "${piece.title}"`, piece.objective, piece.angle ? `Ângulo: "${piece.angle}"` : ""].filter(Boolean).join(" — ").slice(0, 380))}`}
                       >
                         Criar no Estúdio
                         <ArrowRight className="size-3.5" aria-hidden="true" />

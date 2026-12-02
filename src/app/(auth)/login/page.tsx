@@ -12,7 +12,7 @@ export const metadata: Metadata = {
 };
 
 const HIGHLIGHTS = [
-  { icon: Zap, text: "Sua marca configurada em 90 segundos a partir do site ou Instagram." },
+  { icon: Zap, text: "20 créditos de teste liberados na hora e marca configurada em 90 segundos." },
   { icon: CheckCircle2, text: "Carrosséis editáveis em camadas, roteiros, campanhas de 30 dias e artigos para Google e IAs." },
   { icon: ShieldCheck, text: "Revisão publicitária (CONAR) automática, sem pedir a senha das suas redes sociais." },
 ];

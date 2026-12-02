@@ -27,7 +27,7 @@ import { ScheduleAssetCard } from "./schedule-asset-card";
 import { QuickFeedbackCard } from "./quick-feedback-card";
 import { AssetActionBar } from "./asset-action-bar";
 import { CarouselEditor } from "@/components/studio/carousel-editor/CarouselEditor";
-import type { AssetScheduleMeta } from "@/lib/schedule/actions";
+import type { AssetScheduleMeta, PendingScheduleSlotMeta } from "@/lib/schedule/actions";
 import type { QuickFeedbackRating } from "@/lib/telemetry/actions";
 import { signVisualPaths } from "@/lib/agent/visual-adapter";
 import { buildCleanCopyText } from "@/lib/export/pack";
@@ -268,6 +268,8 @@ export default async function StudioPage({
     : "";
 
   const readyCaption = extractReadyCaption(draft);
+  const pendingScheduleSlot = ((asset?.content_payload as unknown as Record<string, unknown> | null)
+    ?._pendingScheduleSlot ?? null) as PendingScheduleSlotMeta | null;
   const jsonLdText = asset?.json_ld ? serializeJsonLd(asset.json_ld) : null;
   const resolvedAssetType = (run?.view.assetType ?? asset?.asset_type ?? "short_script_kit") as AssetType;
   const contentScore = computeContentScore({
@@ -326,8 +328,8 @@ export default async function StudioPage({
               productInput={asset.title}
               isVisual={isVisualDraft}
               isExported={isExported}
-              hasJsonLd={Boolean(jsonLdText)}
               creditsCost={credits}
+              pendingScheduleSlot={pendingScheduleSlot}
             />
           ) : null
         }

@@ -272,12 +272,12 @@ describe("Schema invariantes (16 tabelas, RLS e índices)", () => {
       [members[0]!.tenant_id],
     );
     expect(tenant[0]!.name).toBe("Schema Check");
-    expect(tenant[0]!.credit_balance).toBe(10);
+    expect(tenant[0]!.credit_balance).toBe(20);
 
     const ledger = await t.asSuperuser<{ delta: number; reason: string }>(
       "select delta, reason from public.credit_ledger where tenant_id = $1",
       [members[0]!.tenant_id],
     );
-    expect(ledger).toEqual([{ delta: 10, reason: "welcome_bonus" }]);
+    expect(ledger).toEqual([{ delta: 20, reason: "welcome_bonus" }]);
   });
 });

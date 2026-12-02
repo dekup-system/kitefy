@@ -207,13 +207,13 @@ describe("Novas rotas de crescimento (Waves 1–3 + Persistência)", () => {
       const res = await monthlyRoute.POST(jsonReq("/api/planner/monthly", { brandId: BRAND_ID }));
       expect(res.status).toBe(402);
       expect(rpcCalls).toHaveLength(1);
-      expect(rpcCalls[0]?.params.p_delta).toBe(-2);
+      expect(rpcCalls[0]?.params.p_delta).toBe(-7);
       expect(insertedKnowledge).toHaveLength(0);
     });
   });
 
   describe("Fluxo completo + persistência automática com RLS", () => {
-    it("POST /api/planner/monthly debita 2 cr, gera plano e persiste em knowledge_chunks", async () => {
+    it("POST /api/planner/monthly debita 7 cr, gera plano e persiste em knowledge_chunks", async () => {
       const { client, insertedKnowledge } = makeSupabaseStub();
       const { admin, rpcCalls } = makeAdminStub();
       mockCreateSupabaseServerClient.mockResolvedValue(client);
@@ -230,10 +230,10 @@ describe("Novas rotas de crescimento (Waves 1–3 + Persistência)", () => {
       };
 
       expect(res.status).toBe(200);
-      expect(data.creditsCharged).toBe(2);
+      expect(data.creditsCharged).toBe(7);
       expect(data.items.length).toBeGreaterThanOrEqual(6);
       expect(data.id).toBeTruthy();
-      expect(rpcCalls[0]?.params.p_delta).toBe(-2);
+      expect(rpcCalls[0]?.params.p_delta).toBe(-7);
       expect(insertedKnowledge).toHaveLength(1);
       expect(insertedKnowledge[0]?.tenant_id).toBe(TENANT_ID);
       expect(insertedKnowledge[0]?.brand_id).toBe(BRAND_ID);
@@ -241,7 +241,7 @@ describe("Novas rotas de crescimento (Waves 1–3 + Persistência)", () => {
       expect((insertedKnowledge[0]?.metadata as { kind?: string })?.kind).toBe("editorial_plan_30d");
     });
 
-    it("POST /api/planner/campaign360 debita 2 cr e salva histórico da campanha", async () => {
+    it("POST /api/planner/campaign360 debita 5 cr e salva histórico da campanha", async () => {
       const { client, insertedKnowledge } = makeSupabaseStub();
       const { admin, rpcCalls } = makeAdminStub();
       mockCreateSupabaseServerClient.mockResolvedValue(client);
@@ -260,10 +260,10 @@ describe("Novas rotas de crescimento (Waves 1–3 + Persistência)", () => {
       };
 
       expect(res.status).toBe(200);
-      expect(data.creditsCharged).toBe(2);
+      expect(data.creditsCharged).toBe(5);
       expect(data.result.pieces).toHaveLength(3);
       expect(data.result.whatsappMessage).toContain("Clínica Aurora");
-      expect(rpcCalls[0]?.params.p_delta).toBe(-2);
+      expect(rpcCalls[0]?.params.p_delta).toBe(-5);
       expect((insertedKnowledge[0]?.metadata as { kind?: string })?.kind).toBe("campaign_360");
     });
 
