@@ -1,4 +1,4 @@
-import type { Metadata } from "next";
+﻿import type { Metadata } from "next";
 import { LegalDocument, type LegalSection } from "@/components/legal/legal-document";
 
 export const metadata: Metadata = {
@@ -12,7 +12,7 @@ const SECTIONS: LegalSection[] = [
   {
     title: "1. Quem é o controlador",
     paragraphs: [
-      "A Kitefy é operada pela M3D Multidev, controladora dos dados pessoais tratados na plataforma. Contato do encarregado (DPO): privacidade@kitefy.com.br.",
+      "A Kitefy é operada pela M3D Multidev, controladora dos dados pessoais tratados na plataforma. Contato do encarregado (DPO): suporte@m3dmultidev.com.br.",
     ],
   },
   {
@@ -85,7 +85,7 @@ const SECTIONS: LegalSection[] = [
       "Confirmação e acesso: baixe uma cópia completa dos seus dados em Configurações → Privacidade.",
       "Correção: edite conta, marca, tom de voz e informações diretamente na plataforma.",
       "Eliminação: exclua uma marca ou a conta inteira em Configurações → Privacidade.",
-      "Portabilidade, informação sobre compartilhamento, revogação de consentimento e oposição: solicite pelo e-mail privacidade@kitefy.com.br. Respondemos em até 15 dias.",
+      "Portabilidade, informação sobre compartilhamento, revogação de consentimento e oposição: solicite pelo e-mail suporte@m3dmultidev.com.br. Respondemos em até 15 dias.",
       "Você também pode reclamar à Autoridade Nacional de Proteção de Dados (ANPD).",
     ],
   },

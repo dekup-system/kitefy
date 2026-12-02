@@ -14,7 +14,7 @@ import { getSessionContext, createSupabaseServerClient } from "@/lib/supabase/se
 import { normalizeSiteUrl } from "@/lib/export/google-pack";
 import { markGooglePackInstalledAction } from "@/lib/brand/actions";
 
-export const metadata: Metadata = { title: "Pacote Google" };
+export const metadata: Metadata = { title: "Google e IAs" };
 
 interface BrandOption {
   id: string;
@@ -25,20 +25,20 @@ interface BrandOption {
 
 const FILES = [
   {
-    name: "sitemap.xml",
-    detail: "Homepage + artigos GEO aprovados/exportados, com lastmod e prioridade.",
+    name: "Mapa do site",
+    detail: "Lista sua página inicial e todos os artigos aprovados para o Google encontrar tudo mais rápido.",
   },
   {
-    name: "robots.txt",
-    detail: "Libera GPTBot, OAI-SearchBot, PerplexityBot, ClaudeBot e Google-Extended.",
+    name: "Permissão para IAs",
+    detail: "Autoriza ChatGPT, Perplexity, Claude e Google a lerem seu site e citarem sua marca.",
   },
   {
-    name: "index.html",
-    detail: "Canonical, Open Graph, Twitter Card, JSON-LD e meta do Search Console.",
+    name: "Cartão de visita do site",
+    detail: "Título, descrição e imagem que aparecem quando seu link é compartilhado ou pesquisado.",
   },
   {
-    name: "LEIA-ME.txt",
-    detail: "Passo a passo de instalação e de verificação da propriedade no Google.",
+    name: "Guia de instalação",
+    detail: "Passo a passo simples para enviar os arquivos ao site e confirmar a propriedade no Google.",
   },
 ] as const;
 
@@ -109,8 +109,8 @@ export default async function GooglePackPage({
   return (
     <div className="mx-auto max-w-4xl space-y-6">
       <PageHeader
-        title="Pacote Google"
-        description="Arquivos prontos para colocar no seu site: sitemap, robots liberando assistentes de IA e index.html com canonical, Open Graph e JSON-LD."
+        title="Google e IAs"
+        description="Descubra se sua marca aparece quando clientes perguntam ao Google e ao ChatGPT, e baixe os arquivos que ajudam seu site a ser encontrado e citado."
         actions={
           selected ? (
             <Button asChild variant="outline" size="sm">
@@ -181,8 +181,8 @@ export default async function GooglePackPage({
                 <CardDescription>
                   {siteUrl ? (
                     <>
-                      Site base <code className="font-mono">{siteUrl}</code> · {articleCount} artigo(s)
-                      aprovado(s) no sitemap.
+                      Site: <span className="font-medium">{siteUrl}</span> · {articleCount} artigo(s)
+                      aprovado(s) incluídos.
                     </>
                   ) : (
                     "Esta marca ainda não tem um site válido cadastrado."
@@ -195,7 +195,7 @@ export default async function GooglePackPage({
                     <li key={file.name} className="flex items-start gap-2.5">
                       <Check className="mt-0.5 size-4 shrink-0 text-foreground" aria-hidden="true" />
                       <span>
-                        <code className="font-mono text-xs font-medium">{file.name}</code>
+                        <span className="font-medium text-foreground">{file.name}</span>
                         <span className="block text-muted-foreground">{file.detail}</span>
                       </span>
                     </li>
@@ -216,7 +216,7 @@ export default async function GooglePackPage({
                             `download`, um redirecionamento de erro navega para o aviso. */}
                         <a href={`/api/brands/${selected?.id}/google-pack`}>
                           <Download className="size-4" aria-hidden="true" />
-                          Baixar arquivos do Pacote Google
+                          Baixar arquivos para o meu site
                         </a>
                       </Button>
 
@@ -249,9 +249,9 @@ export default async function GooglePackPage({
                         href={`/settings/brand?brand=${selected?.id}`}
                         className="font-medium underline underline-offset-4"
                       >
-                        Marca e voz
+                        Marcas e Personas
                       </Link>
-                      . O sitemap e o canonical dependem do domínio final.
+                      . Os arquivos dependem do endereço final do seu site.
                     </AlertDescription>
                   </Alert>
                 )}
@@ -259,7 +259,7 @@ export default async function GooglePackPage({
                 {latestArticles.length > 0 ? (
                   <div className="rounded-lg border border-border bg-muted/20 p-3">
                     <p className="text-xs font-medium uppercase tracking-wide text-muted-foreground">
-                      Incluídos no sitemap
+                      Incluídos no mapa do site
                     </p>
                     <ul className="mt-2 space-y-1 text-sm">
                       {latestArticles.map((article) => (
@@ -276,8 +276,8 @@ export default async function GooglePackPage({
                   </div>
                 ) : (
                   <p className="text-xs text-muted-foreground">
-                    Ainda não há artigos GEO aprovados. O sitemap terá a homepage; os próximos artigos
-                    entram automaticamente quando forem aprovados.
+                    Ainda não há artigos aprovados. Por enquanto entra só a página inicial; os
+                    próximos artigos são incluídos automaticamente quando você aprová-los.
                   </p>
                 )}
               </CardContent>
@@ -337,18 +337,17 @@ export default async function GooglePackPage({
                 </CardHeader>
                 <CardContent className="space-y-2 text-xs leading-relaxed text-muted-foreground">
                   <p>
-                    Envie <code className="font-mono">sitemap.xml</code> e{" "}
-                    <code className="font-mono">robots.txt</code> para a raiz do domínio.
+                    Envie os arquivos <code className="font-mono">sitemap.xml</code> e{" "}
+                    <code className="font-mono">robots.txt</code> para a pasta principal do site (quem
+                    cuida da sua hospedagem faz isso em 2 minutos).
                   </p>
                   <p>
-                    Se o site já tem uma home, copie para ela as tags do{" "}
-                    <code className="font-mono">&lt;head&gt;</code> do index.html em vez de substituir a
-                    página inteira.
+                    Se o site já tem página inicial, não substitua: peça para copiar apenas o trecho
+                    de cabeçalho do <code className="font-mono">index.html</code>.
                   </p>
                   <p>
-                    A imagem de Open Graph aponta para{" "}
-                    <code className="font-mono">/logo.png</code> no seu domínio. Envie uma logomarca
-                    pública nesse caminho — o Storage do Kitefy é privado.
+                    Para a imagem de compartilhamento, deixe sua logomarca pública no endereço{" "}
+                    <code className="font-mono">/logo.png</code> do seu site.
                   </p>
                 </CardContent>
               </Card>

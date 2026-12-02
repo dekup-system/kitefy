@@ -64,23 +64,29 @@ export function SlideThumbnails({
               </span>
             </button>
 
-            <div className="absolute right-1.5 top-1.5 flex gap-0.5 opacity-0 transition-opacity group-hover:opacity-100">
+            <div
+              className={`absolute right-1.5 top-1.5 flex gap-1 transition-opacity ${
+                active ? "opacity-100" : "opacity-0"
+              } md:gap-0.5 md:opacity-0 md:group-hover:opacity-100`}
+            >
               <button
                 type="button"
                 onClick={() => onDuplicate(idx)}
                 title="Duplicar slide"
-                className="rounded bg-black/70 p-1 text-white hover:bg-black"
+                aria-label={`Duplicar slide ${idx + 1}`}
+                className="rounded bg-black/75 p-1.5 text-white hover:bg-black md:p-1"
               >
-                <Copy className="size-2.5" aria-hidden="true" />
+                <Copy className="size-3 md:size-2.5" aria-hidden="true" />
               </button>
               {slides.length > 1 ? (
                 <button
                   type="button"
                   onClick={() => onRemove(idx)}
                   title="Remover slide"
-                  className="rounded bg-black/70 p-1 text-white hover:bg-destructive"
+                  aria-label={`Remover slide ${idx + 1}`}
+                  className="rounded bg-black/75 p-1.5 text-white hover:bg-destructive md:p-1"
                 >
-                  <Trash2 className="size-2.5" aria-hidden="true" />
+                  <Trash2 className="size-3 md:size-2.5" aria-hidden="true" />
                 </button>
               ) : null}
             </div>
@@ -91,7 +97,7 @@ export function SlideThumbnails({
       <button
         type="button"
         onClick={onAdd}
-        className="flex h-24 w-24 shrink-0 flex-col items-center justify-center gap-1 rounded-lg border border-dashed border-border text-xs text-muted-foreground transition-colors hover:border-foreground/40 hover:text-foreground lg:h-12 lg:w-full lg:flex-row"
+        className="flex h-24 w-20 shrink-0 flex-col items-center justify-center gap-1 rounded-lg border border-dashed border-border text-xs text-muted-foreground transition-colors hover:border-foreground/40 hover:text-foreground md:h-11 md:w-full md:flex-row"
       >
         <Plus className="size-3.5" aria-hidden="true" />
         <span>Novo slide</span>

@@ -93,7 +93,7 @@ export function GeoVisibilityCard({
         <div className="flex flex-wrap items-center justify-between gap-2">
           <CardTitle className="flex items-center gap-2 text-base">
             <Radar className="size-4 text-brand-signal" aria-hidden="true" />
-            Radar de Visibilidade em IAs · GEO Score (2 créditos)
+            Radar de Presença no Google e nas IAs (2 créditos)
           </CardTitle>
           <div className="flex items-center gap-2">
             {scoreDelta !== null ? (
@@ -107,7 +107,7 @@ export function GeoVisibilityCard({
             ) : null}
             {report ? (
               <Badge variant={report.score >= 60 ? "success" : "warning"} className="font-mono text-xs">
-                GEO Score: {report.score}/100
+                Presença: {report.score}/100
               </Badge>
             ) : null}
           </div>
@@ -203,7 +203,7 @@ export function GeoVisibilityCard({
                     <Link
                       href={`/studio/new?brand=${encodeURIComponent(brandId)}&type=geo_article&objective=${encodeURIComponent(check.recommendedArticleObjective)}`}
                     >
-                      Criar Artigo GEO
+                      Criar Artigo Google &amp; IAs
                       <ArrowRight className="size-3" aria-hidden="true" />
                     </Link>
                   </Button>

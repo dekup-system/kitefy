@@ -1,4 +1,4 @@
-# Handoff — Kitefy (continuação)
+﻿# Handoff — Kitefy (continuação)
 
 Projeto: `C:\Users\mtres\Documents\brandpulse` · repo `github.com/dekup-system/kitefy` · branch `main`
 Produção: `https://www.kitefy.com.br`
@@ -10,8 +10,8 @@ Produção: `https://www.kitefy.com.br`
 - Home reescrita com comparativo contra concorrentes, 3 passos, FAQ e menu mobile.
 - Termos de Uso e Política de Privacidade reescritos conforme o estado atual (operadores: Supabase,
   Vercel, DeepSeek, Google, SiliconFlow, Serper, Mercado Pago, Resend, IBGE).
-- **Pendente do responsável legal:** confirmar razão social/CNPJ da M3D Multidev e criar as caixas
-  `contato@kitefy.com.br` e `privacidade@kitefy.com.br` citadas nos documentos.
+- Contato oficial nos documentos legais: `suporte@m3dmultidev.com.br` (ainda sem CNPJ; incluir
+  razão social e CNPJ quando forem emitidos).
 - Testes: 41 arquivos · 425 testes.
 
 Commits desta sessão: `bf512a2` (painel do usuário), `fb019f1` (perfis de marca), o commit do

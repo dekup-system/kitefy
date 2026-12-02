@@ -40,14 +40,14 @@ export default async function CompetitorsPage({
   return (
     <div className="space-y-6">
       <PageHeader
-        title="Radar de Concorrentes"
-        description="Defina a região de atuação da marca, encontre empresas e profissionais concorrentes (sites e redes sociais), analise com IA e aplique conceitos nos seus conteúdos."
+        title="Concorrentes e Oportunidades"
+        description="Descubra o que outras empresas da sua região estão abordando. As lacunas encontradas ficam salvas automaticamente na memória da sua marca para enriquecer seus próximos conteúdos."
       />
 
       {brands.length === 0 ? (
         <EmptyState
           title="Nenhuma marca cadastrada"
-          description="Cadastre sua primeira marca em Inteligência → Marcas e Personas para monitorar concorrentes."
+          description="Cadastre sua primeira marca em Sua marca → Marcas e Personas para monitorar concorrentes."
         />
       ) : (
         <>
@@ -87,7 +87,11 @@ export default async function CompetitorsPage({
               />
 
               {selected.website_url ? (
-                <CompetitorForm key={`form-${selected.id}`} brandName={selected.brand_name} />
+                <CompetitorForm
+                  key={`form-${selected.id}`}
+                  brandId={selected.id}
+                  brandName={selected.brand_name}
+                />
               ) : (
                 <EmptyState
                   title={`Análise comparativa de site indisponível para ${selected.brand_name}`}

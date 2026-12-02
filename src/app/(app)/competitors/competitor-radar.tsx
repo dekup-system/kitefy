@@ -1,4 +1,4 @@
-"use client";
+﻿"use client";
 
 import { useActionState } from "react";
 import Link from "next/link";
@@ -23,7 +23,7 @@ const ASSET_LABEL: Record<string, string> = {
   typo_carousel: "Carrossel",
   short_script_kit: "Reels / TikTok",
   single_creative: "Post único",
-  geo_article: "Artigo GEO",
+  geo_article: "Artigo Google & IAs",
 };
 
 export function CompetitorRadar({

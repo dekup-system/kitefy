@@ -1,4 +1,4 @@
-"use client";
+﻿"use client";
 
 import { useActionState, useState } from "react";
 import { Loader2 } from "lucide-react";
@@ -230,7 +230,7 @@ export function BrandForm({ brand }: { brand: BrandProfileRow }) {
 
       <div className="space-y-4 rounded-lg border border-border bg-muted/20 p-4">
         <div>
-          <p className="text-sm font-medium">DNA Estratégico, Persona (ABEP / JTBD) &amp; Tom de Voz</p>
+          <p className="text-sm font-medium">Estratégia da marca, público e tom de voz</p>
           <p className="text-xs text-muted-foreground">
             Dados cruzados automaticamente pelo Agente Orquestrador antes de cada geração para eliminar textos genéricos.
           </p>

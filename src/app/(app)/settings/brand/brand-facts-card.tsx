@@ -1,4 +1,4 @@
-"use client";
+﻿"use client";
 
 import { useState } from "react";
 import { Check, Pencil, Plus, Trash2, X } from "lucide-react";
@@ -30,7 +30,7 @@ export function BrandFactsCard({
   return (
     <Card>
       <CardHeader>
-        <CardTitle className="text-sm">Diferenciais e fatos da marca (usados nos textos e GEO)</CardTitle>
+        <CardTitle className="text-sm">Diferenciais e fatos reais da marca (usados em todos os textos)</CardTitle>
         <CardDescription>
           Revise, edite ou recuse cada item abaixo. Diferenciais próprios da marca entram automaticamente em todos os conteúdos; link de fonte externa é opcional.
         </CardDescription>

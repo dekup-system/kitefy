@@ -72,15 +72,15 @@ export function OnboardingForm() {
       <FieldGroup>
         <Field
           htmlFor="onboarding-input"
-          label="Cole a URL do seu site ou descreva seu produto"
-          hint="Uma frase basta. Não pedimos acesso a redes sociais em nenhum momento."
+          label="Site, link do Instagram ou descrição rápida do seu negócio"
+          hint="Pode ser seu domínio oficial, @perfil público ou uma frase direta sobre o que você vende."
         >
           <Input
             id="onboarding-input"
             name="input"
             value={input}
             onChange={(event) => setInput(event.target.value)}
-            placeholder="https://suamarca.com.br ou “Clínica de fisioterapia esportiva em SP”"
+            placeholder="https://suamarca.com.br, instagram.com/suamarca ou “Clínica de estética em Curitiba”"
             autoFocus
             required
             minLength={4}
@@ -129,17 +129,17 @@ export function OnboardingForm() {
         </Alert>
       ) : null}
 
-      <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
+      <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
         <p className="text-xs text-muted-foreground">
-          Sem tour bloqueante. Você pode ajustar tom, cores e fatos depois.
+          Você poderá revisar cores, logomarca, ofertas e personas logo na tela seguinte.
         </p>
-        <Button type="submit" size="lg" disabled={pending || input.trim().length < 4}>
+        <Button type="submit" size="lg" className="w-full sm:w-auto" disabled={pending || input.trim().length < 4}>
           {pending ? (
             <Loader2 className="size-4 animate-spin" aria-hidden="true" />
           ) : (
             <Wand2 className="size-4" aria-hidden="true" />
           )}
-          {pending ? "Extraindo sua marca…" : "Continuar"}
+          {pending ? "Analisando sua marca…" : "Analisar e continuar"}
         </Button>
       </div>
     </form>

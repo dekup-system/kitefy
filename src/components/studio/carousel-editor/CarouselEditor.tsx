@@ -380,9 +380,16 @@ export function CarouselEditor({
           ) : null}
         </div>
 
-        <div className="flex flex-wrap items-center gap-2">
+        <div className="grid w-full grid-cols-1 gap-2 sm:flex sm:w-auto sm:flex-wrap sm:items-center">
           {assetId ? (
-            <Button type="button" size="sm" variant="outline" onClick={handleSave} disabled={saving}>
+            <Button
+              type="button"
+              size="sm"
+              variant="outline"
+              onClick={handleSave}
+              disabled={saving}
+              className="w-full sm:w-auto"
+            >
               {saving ? (
                 <Loader2 className="size-3.5 animate-spin" aria-hidden="true" />
               ) : savedToast ? (
@@ -396,6 +403,7 @@ export function CarouselEditor({
           <Button
             type="button"
             size="sm"
+            className="w-full sm:w-auto"
             onClick={() =>
               void exportEditableSlideToPng(
                 activeSlide,
@@ -413,6 +421,7 @@ export function CarouselEditor({
               size="sm"
               variant="secondary"
               disabled={exportingAll}
+              className="w-full sm:w-auto"
               onClick={() => void handleExportAll()}
             >
               {exportingAll ? (
@@ -433,9 +442,9 @@ export function CarouselEditor({
       ) : null}
 
       {/* Seletor gratuito de Direção de Arte Editorial (5 Blueprints de Agência) */}
-      <div className="flex flex-wrap items-center gap-1.5 rounded-xl border border-border/70 bg-muted/25 px-3 py-2">
-        <span className="mr-1 text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">
-          Direção de Arte:
+      <div className="flex items-center gap-1.5 overflow-x-auto rounded-xl border border-border/70 bg-muted/25 px-3 py-2 sm:flex-wrap">
+        <span className="mr-1 shrink-0 text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">
+          Direção de Arte <span className="font-normal text-brand-signal">(grátis)</span>:
         </span>
         {EDITORIAL_BLUEPRINTS.map((bp) => {
           const isCurrent = activeBlueprint === bp.id;
@@ -445,7 +454,7 @@ export function CarouselEditor({
               type="button"
               onClick={() => handleSwitchBlueprint(bp.id)}
               title={bp.shortDesc}
-              className={`rounded-full border px-2.5 py-1 text-[11px] font-medium transition-colors ${
+              className={`shrink-0 rounded-full border px-2.5 py-1 text-[11px] font-medium transition-colors ${
                 isCurrent
                   ? "border-brand-signal bg-brand-signal/12 text-foreground"
                   : "border-border bg-background text-muted-foreground hover:text-foreground"

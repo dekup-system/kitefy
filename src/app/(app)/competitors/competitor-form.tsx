@@ -1,4 +1,4 @@
-"use client";
+﻿"use client";
 
 import { useState } from "react";
 import { Button } from "@/components/ui/button";
@@ -15,7 +15,13 @@ import type { SerpCompetitorAnalysis } from "@/lib/competitors/serp-analysis";
  * Comparação de concorrentes: o usuário informa até 3 sites e recebe o que eles
  * cobrem e a marca não. É leitura de site público, sem IA e sem custo por uso.
  */
-export function CompetitorForm({ brandName }: { brandName: string }) {
+export function CompetitorForm({
+  brandId,
+  brandName,
+}: {
+  brandId?: string;
+  brandName: string;
+}) {
   const [urls, setUrls] = useState<string[]>(["https://", "https://", "https://"]);
   const [result, setResult] = useState<CompetitorAnalysis | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -38,7 +44,7 @@ export function CompetitorForm({ brandName }: { brandName: string }) {
       const response = await fetch("/api/competitors/analyze", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ themes }),
+        body: JSON.stringify({ brandId, themes }),
       });
       const payload = (await response.json()) as {
         serpAnalysis?: SerpCompetitorAnalysis;
@@ -68,7 +74,7 @@ export function CompetitorForm({ brandName }: { brandName: string }) {
       const response = await fetch("/api/competitors/analyze", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ competitorUrls: filled }),
+        body: JSON.stringify({ brandId, competitorUrls: filled }),
       });
       const payload = (await response.json()) as {
         analysis?: CompetitorAnalysis;
@@ -262,7 +268,7 @@ export function CompetitorForm({ brandName }: { brandName: string }) {
                       {competitor.topics.length} tópicos
                     </Badge>
                     {competitor.blocked_by_robots ? (
-                      <Badge variant="warning">robots.txt bloqueou</Badge>
+                      <Badge variant="warning">Site bloqueou a leitura</Badge>
                     ) : null}
                   </div>
                   <p className="text-xs text-muted-foreground">

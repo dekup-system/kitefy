@@ -1,4 +1,4 @@
-"use client";
+﻿"use client";
 
 import { useState } from "react";
 import Link from "next/link";
@@ -18,7 +18,7 @@ const ASSET_LABEL: Record<string, string> = {
   hybrid_carousel: "Carrossel Ilustrado IA",
   short_script_kit: "Roteiro Reels / TikTok",
   single_creative: "Post único",
-  geo_article: "Artigo GEO",
+  geo_article: "Artigo Google & IAs",
 };
 
 export function DirectCompetitorsCard({
@@ -75,7 +75,7 @@ export function DirectCompetitorsCard({
       }
       setCandidates(data.candidates ?? []);
       if ((data.candidates ?? []).length === 0) {
-        setError("Nenhum concorrente direto retornado para os dados atuais. Enriquecer o ICP e diferenciais em Marcas e Personas melhora a busca.");
+        setError("Nenhum concorrente direto retornado para os dados atuais. Detalhar seu cliente ideal e seus diferenciais em Marcas e Personas melhora a busca.");
       }
     } catch {
       setError("Falha de rede ao pesquisar concorrentes.");

@@ -1,4 +1,4 @@
-import type { Metadata } from "next";
+﻿import type { Metadata } from "next";
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { BarChart3, CheckCircle2, Lock, Webhook } from "lucide-react";
@@ -111,7 +111,7 @@ export default async function TelemetryPage() {
   return (
     <div className="space-y-6">
       <PageHeader
-        title="Resultados dos seus posts (Telemetria)"
+        title="Resultados dos seus posts"
         description="Informe os números reais das suas publicações para o estúdio aprender quais aberturas mais prendem a atenção do seu público — sem conectar nem pedir senha das suas redes sociais."
       />
 
@@ -134,7 +134,7 @@ export default async function TelemetryPage() {
           <p className="font-semibold text-foreground">3. Google Analytics 4 (automático)</p>
           <p className="text-muted-foreground">
             Para artigos e páginas do seu site, os pacotes Lift e Flow recebem métricas
-            automaticamente via webhook <code className="font-mono">/api/webhooks/ga4</code>.
+            automaticamente pela integração com o Google Analytics 4 (aba Integração GA4).
           </p>
         </div>
       </div>
@@ -143,7 +143,7 @@ export default async function TelemetryPage() {
         <EmptyState
           icon={<BarChart3 className="size-5" aria-hidden="true" />}
           title="Cadastre uma marca primeiro"
-          description="A telemetria é sempre vinculada a uma marca e, quando possível, a um ativo."
+          description="Os resultados ficam sempre ligados a uma marca e, quando possível, a um conteúdo."
         />
       ) : (
         <>

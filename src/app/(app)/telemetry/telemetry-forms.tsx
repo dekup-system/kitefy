@@ -1,4 +1,4 @@
-"use client";
+﻿"use client";
 
 import { useActionState } from "react";
 import { Loader2, Upload } from "lucide-react";
@@ -64,7 +64,7 @@ export function TelemetryForms({
                 </select>
               </Field>
 
-              <Field htmlFor="manual-asset" label="Ativo (opcional)" hint="Vincular ao ativo ensina o bandit.">
+              <Field htmlFor="manual-asset" label="Ativo (opcional)" hint="Vincular ao conteúdo ensina o estúdio quais aberturas funcionam.">
                 <select
                   id="manual-asset"
                   name="assetId"

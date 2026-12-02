@@ -1,4 +1,4 @@
-import type { Metadata } from "next";
+﻿import type { Metadata } from "next";
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import {
@@ -32,7 +32,7 @@ const TYPE_SHORT: Record<string, string> = {
   typo_carousel: "Carrossel",
   hybrid_carousel: "Carrossel IA",
   single_creative: "Post único",
-  geo_article: "Artigo GEO",
+  geo_article: "Artigo Google & IAs",
   lp_copy: "Landing Page",
 };
 

@@ -15,6 +15,7 @@ import {
   Palette,
   Radar,
   ShieldAlert,
+  ShieldCheck,
   Sparkles,
   TrendingUp,
   UserRound,
@@ -24,22 +25,27 @@ import { cn } from "@/lib/utils";
 
 const NAV_GROUPS = [
   {
-    label: "Produção",
+    label: "Criar e organizar",
     items: [
       { href: "/app", label: "Início", icon: LayoutDashboard },
-      { href: "/campaigns", label: "Biblioteca", icon: FileStack },
       { href: "/planner", label: "Planejador 30 Dias", icon: CalendarRange },
-      { href: "/schedule", label: "Agendamentos", icon: CalendarDays },
+      { href: "/campaigns", label: "Biblioteca", icon: FileStack },
+      { href: "/schedule", label: "Agenda", icon: CalendarDays },
     ],
   },
   {
-    label: "Inteligência",
+    label: "Sua marca",
     items: [
       { href: "/settings/brand", label: "Marcas e Personas", icon: Palette },
       { href: "/brand-book", label: "Brand Book & Voz", icon: BookOpen },
-      { href: "/competitors", label: "Radar de Concorrentes", icon: Radar },
+    ],
+  },
+  {
+    label: "Crescimento",
+    items: [
+      { href: "/competitors", label: "Concorrentes", icon: Radar },
+      { href: "/google", label: "Google e IAs", icon: Globe },
       { href: "/telemetry", label: "Resultados", icon: TrendingUp },
-      { href: "/google", label: "Pacote Google", icon: Globe },
     ],
   },
   {
@@ -47,15 +53,16 @@ const NAV_GROUPS = [
     items: [
       { href: "/settings/billing", label: "Plano e créditos", icon: CreditCard },
       { href: "/settings/account", label: "Minha conta", icon: UserRound },
+      { href: "/settings/privacy", label: "Privacidade", icon: ShieldCheck },
     ],
   },
 ] as const;
 
 const MOBILE_ITEMS = [
   { href: "/app", label: "Início", icon: LayoutDashboard },
-  { href: "/studio/new", label: "Criar", icon: Sparkles },
+  { href: "/planner", label: "Planejar", icon: CalendarRange },
+  { href: "/studio/new", label: "Criar", icon: Sparkles, primary: true },
   { href: "/campaigns", label: "Biblioteca", icon: FileStack },
-  { href: "/settings/brand", label: "Marcas", icon: Palette },
 ] as const;
 
 function isRouteActive(pathname: string, href: string): boolean {
@@ -221,18 +228,23 @@ export function MobileBottomNav({ isAdmin = false }: { isAdmin?: boolean }) {
       >
         {MOBILE_ITEMS.map((item) => {
           const active = isRouteActive(pathname, item.href);
+          const isPrimary = "primary" in item && item.primary;
           return (
             <Link
               key={item.href}
               href={item.href}
               aria-current={active ? "page" : undefined}
               className={cn(
-                "flex min-h-[44px] flex-col items-center justify-center gap-0.5 rounded-lg px-1 text-[11px] font-medium transition-colors",
-                active ? "text-foreground" : "text-muted-foreground hover:text-foreground",
+                "flex min-h-[48px] flex-col items-center justify-center gap-0.5 rounded-lg px-1 text-[11px] font-medium transition-colors",
+                isPrimary
+                  ? "mx-0.5 bg-brand-signal text-white shadow-xs"
+                  : active
+                    ? "text-foreground"
+                    : "text-muted-foreground hover:text-foreground",
               )}
             >
               <item.icon
-                className={cn("size-4", active ? "text-brand-signal" : undefined)}
+                className={cn("size-[18px]", !isPrimary && active ? "text-brand-signal" : undefined)}
                 aria-hidden="true"
               />
               <span className="truncate">{item.label}</span>
@@ -243,9 +255,9 @@ export function MobileBottomNav({ isAdmin = false }: { isAdmin?: boolean }) {
           type="button"
           onClick={() => setDrawerOpen(true)}
           aria-expanded={drawerOpen}
-          className="flex min-h-[44px] flex-col items-center justify-center gap-0.5 rounded-lg px-1 text-[11px] font-medium text-muted-foreground transition-colors hover:text-foreground"
+          className="flex min-h-[48px] flex-col items-center justify-center gap-0.5 rounded-lg px-1 text-[11px] font-medium text-muted-foreground transition-colors hover:text-foreground"
         >
-          <Menu className="size-4" aria-hidden="true" />
+          <Menu className="size-[18px]" aria-hidden="true" />
           <span className="truncate">Menu</span>
         </button>
       </nav>
@@ -265,14 +277,18 @@ export function TopbarSectionTitle() {
           ? "Estúdio · Revisão e exportação"
           : pathname.startsWith("/campaigns")
             ? "Biblioteca de conteúdos"
-            : pathname.startsWith("/schedule")
-              ? "Agendamentos"
-              : pathname.startsWith("/competitors")
-                ? "Radar de Concorrentes"
-                : pathname.startsWith("/telemetry")
-                  ? "Resultados"
-                  : pathname.startsWith("/google")
-                    ? "Pacote Google"
+            : pathname.startsWith("/planner")
+              ? "Planejador 30 Dias"
+              : pathname.startsWith("/brand-book")
+                ? "Brand Book & Voz"
+                : pathname.startsWith("/schedule")
+                  ? "Agenda"
+                  : pathname.startsWith("/competitors")
+                    ? "Concorrentes"
+                    : pathname.startsWith("/telemetry")
+                      ? "Resultados"
+                      : pathname.startsWith("/google")
+                        ? "Google e IAs"
                     : pathname.startsWith("/settings/brand")
                       ? "Marcas e Personas"
                       : pathname.startsWith("/settings/billing")

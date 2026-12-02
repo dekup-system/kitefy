@@ -1,8 +1,9 @@
-import type { Metadata } from "next";
+﻿import type { Metadata } from "next";
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import {
   ArrowRight,
+  CalendarRange,
   CheckCircle2,
   Circle,
   Download,
@@ -48,7 +49,7 @@ const TYPE_LABEL: Record<string, string> = {
   typo_carousel: "Carrossel Instagram",
   hybrid_carousel: "Carrossel ilustrado",
   single_creative: "Post único",
-  geo_article: "Artigo GEO",
+  geo_article: "Artigo Google & IAs",
   lp_copy: "Página de vendas",
 };
 
@@ -171,7 +172,13 @@ export default async function DashboardPage({
         title={`Olá, ${tenant.data?.name ?? "bem-vindo"}`}
         description="Seu painel de produção, prioridades da semana e saldo de créditos."
         actions={
-          <div className="flex items-center gap-2">
+          <div className="flex flex-wrap items-center gap-2">
+            <Button asChild variant="outline" size="sm">
+              <Link href="/planner">
+                <CalendarRange className="size-4 text-brand-signal" aria-hidden="true" />
+                Planejar 30 dias
+              </Link>
+            </Button>
             <Button asChild variant="outline" size="sm">
               <Link href="/campaigns">Biblioteca</Link>
             </Button>
@@ -225,7 +232,7 @@ export default async function DashboardPage({
             </span>
           </p>
           <p className="mt-1.5 text-xs text-muted-foreground">
-            Até {remainingCarousels} posts ou {remainingGeoArticles} artigos GEO
+            Até {remainingCarousels} posts ou {remainingGeoArticles} artigos Google &amp; IAs
           </p>
         </div>
 
@@ -270,7 +277,7 @@ export default async function DashboardPage({
             {citations}
           </p>
           <p className="mt-1.5 text-xs text-muted-foreground">
-            Citações registradas nos artigos GEO
+            Citações registradas nos seus artigos
           </p>
         </div>
       </div>
@@ -517,7 +524,7 @@ export default async function DashboardPage({
                 <Link href="/telemetry">Abrir resultados</Link>
               </Button>
               <Button asChild variant="ghost" className="w-full text-xs text-muted-foreground">
-                <Link href="/google">Configurar Pacote Google (SEO/GEO)</Link>
+                <Link href="/google">Aparecer no Google e nas IAs</Link>
               </Button>
             </CardContent>
           </Card>

@@ -1,4 +1,4 @@
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+﻿import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { formatPercent } from "@/lib/utils";
 import type { BanditArmStatRow, PerformanceTelemetryRow } from "@/types/domain";
 
@@ -117,7 +117,7 @@ export function TelemetryCharts({
         </Card>
         <Card>
           <CardHeader className="pb-1.5">
-            <CardDescription className="text-xs">Citações em IAs (GEO)</CardDescription>
+            <CardDescription className="text-xs">Citações em IAs (ChatGPT, Perplexity…)</CardDescription>
             <CardTitle className="font-mono text-2xl">{totalCitations.toLocaleString("pt-BR")}</CardTitle>
           </CardHeader>
         </Card>

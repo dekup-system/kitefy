@@ -1,4 +1,4 @@
-import type { Metadata } from "next";
+﻿import type { Metadata } from "next";
 import { LegalDocument, type LegalSection } from "@/components/legal/legal-document";
 import { CREDIT_TOPUP_PACKS, PLANS, formatBRL } from "@/lib/pricing";
 
@@ -121,8 +121,8 @@ const SECTIONS: LegalSection[] = [
   {
     title: "15. Contato e foro",
     paragraphs: [
-      "Dúvidas, cancelamentos ou solicitações: contato@kitefy.com.br.",
-      "Aplica-se a legislação brasileira. Para consumidores, fica eleito o foro do domicílio do cliente; nos demais casos, o foro da sede da M3D Multidev.",
+      "Dúvidas, cancelamentos ou solicitações: suporte@m3dmultidev.com.br.",
+      "Aplica-se a legislação brasileira. Fica eleito o foro da comarca do domicílio do cliente.",
     ],
   },
 ];

@@ -1,4 +1,4 @@
-import type { Metadata } from "next";
+﻿import type { Metadata } from "next";
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import {
@@ -53,7 +53,7 @@ const TYPE_LABEL: Record<AssetType, string> = {
   typo_carousel: "Carrossel Instagram",
   hybrid_carousel: "Carrossel ilustrado",
   single_creative: "Post único",
-  geo_article: "Artigo GEO",
+  geo_article: "Artigo Google & IAs",
   lp_copy: "Página de vendas",
 };
 

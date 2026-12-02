@@ -1,4 +1,4 @@
-"use client";
+﻿"use client";
 
 import { useCallback, useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
@@ -38,7 +38,7 @@ const DESTINATIONS = [
   { href: "/schedule", label: "Agendamentos", keywords: "calendario semana horarios lembrete email", icon: TrendingUp },
   { href: "/competitors", label: "Radar de Concorrentes", keywords: "serp analise mercado concorrencia", icon: Radar },
   { href: "/telemetry", label: "Resultados", keywords: "telemetria metricas ganchos ga4", icon: TrendingUp },
-  { href: "/google", label: "Pacote Google", keywords: "seo sitemap robots search console", icon: Globe },
+  { href: "/google", label: "Google e IAs", keywords: "seo google ia chatgpt sitemap search console visibilidade", icon: Globe },
   { href: "/settings/brand", label: "Marca e voz", keywords: "logo identidade fatos personas", icon: Palette },
   { href: "/brand-book", label: "Brand Book & Prova Social", keywords: "manual pdf revisor voz avaliacoes depoimentos", icon: Palette },
   { href: "/settings/billing", label: "Plano e créditos", keywords: "assinatura pacote upgrade", icon: CreditCard },
